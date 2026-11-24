@@ -12,7 +12,9 @@ sans/avec frites, pièces), allergènes si affichés, identité visuelle existan
 Contenu structuré : Content Collection `menu` (une catégorie = un fichier, items
 avec prix éventuellement multiples/étiquetés — cf. `src/lib/menu.schema.ts` et
 `src/content/menu/*.yaml` du projet en-cas-2-faim, réutilisables tels quels comme
-patron). JSON-LD `Restaurant` avec `openingHoursSpecification`.
+patron). JSON-LD `Restaurant` avec `openingHoursSpecification`. Proposer le mini panier
+(`mini-panier.md`) et les leviers de retour (`revenez-y.md`) : demander aussi les
+suppléments payants, les formules et les congés prévus.
 
 ## Restaurant traditionnel
 Proche du fast-food mais : réservation à mettre en avant (lien externe ou
