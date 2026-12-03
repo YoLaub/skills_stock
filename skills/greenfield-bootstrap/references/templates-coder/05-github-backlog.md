@@ -36,8 +36,21 @@ technique (ex. architecture core avant fonctionnalités qui en dépendent).>
 ## Règles
 - Une US = une PR = une issue. Si en rédigeant une US elle appelle « et aussi », c'est
   déjà deux US.
+- Découper en tranches verticales : chaque US livre un comportement observable de bout en
+  bout (donnée → logique → interface), même mince. Pas d'US « tout le backend » puis
+  « tout le frontend » : une tranche horizontale ne se teste pas par l'usage et bloque
+  la parallélisation (tout dépend de la couche du dessous). Exception : le socle
+  technique de l'Epic 1 (scaffold, schéma initial), qui n'a pas d'usage propre.
 - Les critères d'acceptation doivent être vérifiables mécaniquement (test, build, e2e) —
-  pas des critères d'opinion (« doit être joli »).
+  pas des critères d'opinion (« doit être joli »). Les écrire sous la forme « Étant
+  donné <contexte>, quand <action>, alors <résultat> » : chaque
+  partie donne directement la préparation, l'action et l'assertion du test.
+- Au moins un critère par US couvre un cas d'échec (entrée invalide, ressource absente,
+  réseau coupé, droit refusé). La porte de conformité de `tdd-backlog-run` ne vérifie
+  que les critères écrits : un cas d'erreur absent du ticket ne sera jamais contrôlé.
+- Une US qui touche une entrée utilisateur, une requête en base ou un secret porte son
+  critère de sécurité explicite (validation côté serveur, requête paramétrée, pas de
+  secret dans le code ni dans le dépôt), pour la même raison.
 - **Dépend de** doit lister les vraies dépendances techniques (fichiers/modules
   partagés, contrat de données), pas l'ordre de préférence — c'est ce champ qui permet
   à la Phase 3 du mode coder de détecter les issues parallélisables.
