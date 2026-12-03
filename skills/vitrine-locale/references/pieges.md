@@ -29,3 +29,24 @@ Fichier append-only : ajouter chaque nouveau piège sous sa section, dater.
   caractère précis).
 - Frontmatter YAML : une valeur contenant « : » doit être quotée, sinon
   gray-matter/js-yaml lève « incomplete explicit mapping pair ».
+
+## Astro / tests / outillage (2026-11, projet meleciano)
+- Astro 7.4.8 / Tailwind 4.3.5 / Vitest 5.1 : seul `fsevents` a demandé
+  `npm approve-scripts` + `npm rebuild` ; sharp a fonctionné sans (optimisation
+  d'images OK). Toujours vérifier avec un build réel.
+- `vitest run` échoue s'il n'y a aucun test : `--passWithNoTests` tant que le
+  premier test n'existe pas.
+- Astro minifie `alt=""` en `alt` nu dans le HTML. Un E2E qui cherche `alt=""`
+  échoue sur une sortie correcte : tester `\salt(=""|(?=[\s>]))`.
+- Heure d'ouverture : toujours `Intl.DateTimeFormat` avec `timeZone`, jamais
+  `getDay()`/`getHours()` (dépendent de la machine du visiteur). Tester avec des
+  instants UTC fixes en heure d'hiver ET d'été.
+- Polices : `@fontsource-variable/<nom>` + `--font-display` dans `@theme` (pas de
+  requête Google Fonts). Seul le sous-ensemble latin se charge (unicode-range).
+- Vérif mobile : `resize_window` de l'extension Chrome ne change pas le viewport
+  de la capture ; utiliser Playwright (`browser_resize` + `evaluate` sur
+  `innerWidth`) et contrôler `scrollWidth > innerWidth`.
+- Lighthouse : `npx lighthouse@latest <url> --only-categories=... --output=json`
+  sur `astro preview`, mobile par défaut, `--preset=desktop` pour le bureau.
+- Images de commerce (logo, bannière) : dossier `assets-source/` hors git ; ne
+  pas pousser avant accord du commerçant.
