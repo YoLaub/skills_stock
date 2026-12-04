@@ -16,6 +16,17 @@ première contrariété, et personne ne saura ce qu'elle protégeait.
 
 La justification dit **ce qui casse sans cette décision**, pas ce que la solution fait.
 
+Même règle pour les demandes de l'utilisateur, qui arrivent souvent sous forme de
+solution. « Un SMS quand le colis part » contient un besoin et un moyen : le besoin
+s'écrit à part, sans nommer de moyen (« le client sait quand son colis part »), et le
+moyen devient une décision rattachée à ce besoin. Quand le moyen tombe, le besoin
+reste et en appelle un autre.
+
+La solidité d'une décision ne dépend pas de qui l'a proposée. Une techno imposée
+(contrainte client, compétence existante) se range dans les contraintes. Une techno
+seulement suggérée reste une décision remplaçable, avec sa justification comme les
+autres.
+
 ## 2. Les conséquences en cascade sont écrites, pas laissées à déduire
 
 Une décision qui en ferme une autre le dit sur place, avec le renvoi.
