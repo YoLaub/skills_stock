@@ -18,11 +18,13 @@ Mettre en gras le problème central : c'est lui qui arbitre toutes les décision
 <Liste numérotée, ordonnée par priorité. Le n°1 répond au problème n°1.>
 
 ## Contraintes
-<Ce qui limite les choix : budget, compétences du client, mobile-first, délais.>
+<Ce qui limite les choix : budget, compétences du client, mobile-first, délais.
+Une techno imposée (par le client, l'existant, une compétence) se range ici.>
 
 ## Décisions techniques
-<Stack, hébergement, domaine. Marquer `_à décider_` ce qui n'est pas tranché —
-ne JAMAIS inventer une décision.>
+<Stack, hébergement, domaine : choix remplaçables, chacun avec sa raison en une
+ligne. Marquer `_à décider_` ce qui n'est pas tranché — ne JAMAIS inventer une
+décision.>
 
 ## Méthode
 <Stratégie git, tests, index de session (ex. OKF dans docs/index/), niveau

@@ -85,6 +85,8 @@ pour ce projet, en sautant tout thème déjà établi par la reconnaissance :
 1. **Contexte métier** — type de projet, client, problème n°1 à résoudre, public cible.
 2. **Périmètre** — fonctionnalités incluses / exclues du premier livrable.
 3. **Stack & hébergement** — framework, base de données éventuelle, cible de déploiement.
+   Pour chaque choix déjà nommé par l'utilisateur, demander s'il est imposé ou
+   seulement préféré : la réponse décide de sa section dans le CLAUDE.md.
 4. **Méthode** — TDD ou non, stratégie git, niveau d'autonomie accordé à Claude
    (demander validation à chaque étape vs avancer seul et rendre compte).
 5. **Doc externe** (optionnel, seulement si le projet mentionne une bibliothèque ou un
