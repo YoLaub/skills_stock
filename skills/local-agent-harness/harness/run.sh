@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Local agent harness: run each task in a fresh agent session, verify, then commit or revert.
+#
+# Usage: run.sh <harness.conf>
+#
+# The config is a shell file (see templates/harness.conf.example). Modes:
+#   tickets  independent tasks. A failed task is reverted and the next one still runs.
+#   chain    phases of one feature sharing HANDOFF_FILE. A phase passes only if the
+#            verify command succeeds AND the handoff file was rewritten. The first
+#            failure stops the chain and leaves the working tree as is for inspection.
+set -u
+
+die() { echo "harness: $*" >&2; exit 2; }
+
+[ $# -eq 1 ] || die "usage: run.sh <harness.conf>"
+[ -f "$1" ] || die "config not found: $1"
+CONF=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+HERE=$(cd "$(dirname "$0")" && pwd)
+
+# Defaults, overridable by the config.
+MODE=tickets
+TIMEOUT_MIN=45
+HANDOFF_FILE=""
+PROMPT_TEMPLATE=""
+COMMIT_PREFIX="agent"
+# Export every config variable so adapters (child processes) can read AGENT_* settings.
+set -a
+# shellcheck source=/dev/null
+. "$CONF"
+set +a
+
+for v in APP_DIR TASKS_DIR OUT_DIR VERIFY_CMD ADAPTER; do
+  [ -n "${!v:-}" ] || die "missing $v in $CONF"
+done
+[ "$MODE" = tickets ] || [ "$MODE" = chain ] || die "MODE must be tickets or chain"
+[ "$MODE" = tickets ] || [ -n "$HANDOFF_FILE" ] || die "chain mode needs HANDOFF_FILE"
+[ -x "$ADAPTER" ] || die "adapter not executable: $ADAPTER"
+git -C "$APP_DIR" rev-parse --git-dir > /dev/null 2>&1 || die "APP_DIR is not a git repo: $APP_DIR"
+[ -z "$(git -C "$APP_DIR" status --porcelain)" ] \
+  || die "APP_DIR has uncommitted changes: commit or stash them first"
+
+[ -n "$PROMPT_TEMPLATE" ] || PROMPT_TEMPLATE="$HERE/../templates/prompt-$MODE.md"
+[ -f "$PROMPT_TEMPLATE" ] || die "prompt template not found: $PROMPT_TEMPLATE"
+
+TIMEOUT_BIN=$(command -v timeout || command -v gtimeout || true)
+[ -n "$TIMEOUT_BIN" ] || echo "harness: no timeout/gtimeout found, tasks run without time limit" >&2
+
+mkdir -p "$OUT_DIR"
+RESULTS="$OUT_DIR/results.tsv"
+printf 'task\tstatus\tminutes\tagent_exit\tnote\n' > "$RESULTS"
+[ "$MODE" = chain ] && rm -f "$HANDOFF_FILE"
+export HANDOFF_FILE APP_DIR
+
+file_hash() { [ -f "$1" ] && cksum < "$1" || echo none; }
+
+# Render the prompt: replace placeholders with the task text and paths.
+render_prompt() { # render_prompt <task-file> <out-file>
+  TASK_FILE="$1" TASK_TEXT="$(cat "$1")" APP_DIR="$APP_DIR" HANDOFF_FILE="$HANDOFF_FILE" \
+    awk '{
+      gsub(/\{TASK_FILE\}/, ENVIRON["TASK_FILE"]);
+      gsub(/\{APP_DIR\}/, ENVIRON["APP_DIR"]);
+      gsub(/\{HANDOFF_FILE\}/, ENVIRON["HANDOFF_FILE"]);
+      if ($0 ~ /\{TASK_TEXT\}/) { print ENVIRON["TASK_TEXT"]; next }
+      print
+    }' "$PROMPT_TEMPLATE" > "$2"
+}
+
+for task in "$TASKS_DIR"/*.md; do
+  [ -f "$task" ] || die "no .md task in $TASKS_DIR"
+  id=$(basename "$task" .md)
+  prompt="$OUT_DIR/$id.prompt.md"
+  log="$OUT_DIR/$id.log"
+  render_prompt "$task" "$prompt"
+  handoff_before=$(file_hash "$HANDOFF_FILE")
+
+  start=$(date +%s)
+  if [ -n "$TIMEOUT_BIN" ]; then
+    "$TIMEOUT_BIN" "$((TIMEOUT_MIN * 60))" "$ADAPTER" "$prompt" "$APP_DIR" "$log" < /dev/null
+  else
+    "$ADAPTER" "$prompt" "$APP_DIR" "$log" < /dev/null
+  fi
+  agent_exit=$?
+  minutes=$(( ($(date +%s) - start) / 60 ))
+  note=""
+  [ "$agent_exit" -eq 124 ] && note="timeout"
+
+  ok=1
+  (cd "$APP_DIR" && eval "$VERIFY_CMD") > "$OUT_DIR/$id.verify.txt" 2>&1 || { ok=0; note="${note:+$note, }verify failed"; }
+  if [ "$MODE" = chain ] && [ "$(file_hash "$HANDOFF_FILE")" = "$handoff_before" ]; then
+    ok=0; note="${note:+$note, }handoff not rewritten"
+  fi
+  if [ -z "$(git -C "$APP_DIR" status --porcelain)" ]; then
+    ok=0; note="${note:+$note, }no change"
+  fi
+
+  if [ $ok -eq 1 ]; then
+    [ "$MODE" = chain ] && cp "$HANDOFF_FILE" "$OUT_DIR/HANDOFF-after-$id.md"
+    git -C "$APP_DIR" add -A
+    git -C "$APP_DIR" commit -qm "$COMMIT_PREFIX: $id (verified)"
+    printf '%s\tPASS\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" >> "$RESULTS"
+  else
+    git -C "$APP_DIR" add -A
+    git -C "$APP_DIR" diff --cached > "$OUT_DIR/$id.failed.diff"
+    git -C "$APP_DIR" reset -q
+    printf '%s\tFAIL\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" >> "$RESULTS"
+    if [ "$MODE" = chain ]; then
+      echo "harness: $id failed ($note), chain stopped, working tree left for inspection" >&2
+      break
+    fi
+    git -C "$APP_DIR" reset -q --hard
+    git -C "$APP_DIR" clean -qfd
+  fi
+done
+
+column -t -s "$(printf '\t')" "$RESULTS" 2>/dev/null || cat "$RESULTS"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Fake agent for tests. Behaviour is chosen by a marker inside the task text
+# (the prompt file embeds the task): FAKE:pass, FAKE:fail, FAKE:nohandoff.
+# Contract (same as real adapters): fake-adapter.sh <prompt-file> <workdir> <log-file>
+set -u
+prompt_file=$1 workdir=$2 log=$3
+cd "$workdir" || exit 1
+marker=$(grep -o 'FAKE:[a-z]*' "$prompt_file" | head -1)
+task_id=$(grep -o 'TASK-ID:[A-Za-z0-9_-]*' "$prompt_file" | head -1 | cut -d: -f2)
+echo "fake run $marker $task_id" > "$log"
+case "$marker" in
+  FAKE:pass)
+    echo "$task_id" >> ok.txt
+    [ -n "${HANDOFF_FILE:-}" ] && echo "handoff after $task_id" > "$HANDOFF_FILE"
+    ;;
+  FAKE:fail)
+    echo broken > bad.txt
+    rm -f ok.txt
+    ;;
+  FAKE:nohandoff)
+    echo "$task_id" >> ok.txt
+    ;;
+esac
+exit 0
