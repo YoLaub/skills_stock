@@ -52,6 +52,8 @@ class VisualDiffTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("diff: 25.0%", r.stdout)
         self.assertIn("bottom-right", r.stdout)
+        # Machine-readable line for the harness (best attempt = lowest score).
+        self.assertIn("\nscore: 25.0\n", "\n" + r.stdout)
         self.assertTrue(os.path.exists(os.path.join(self.out, "compare.png")))
 
     def test_size_mismatch_is_reported(self):

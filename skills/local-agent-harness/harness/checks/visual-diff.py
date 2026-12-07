@@ -126,6 +126,7 @@ def main():
     compare.save(os.path.join(a.out, "compare.png"))
 
     print(f"diff: {pct:.1f}% of pixels differ (threshold {a.threshold:.1f}%)")
+    print(f"score: {pct:.1f}")
     worst = [f"{label} {share:.0f}%" for share, label in region_report(mask, w, h) if share >= 1]
     if worst:
         print("worst regions: " + ", ".join(worst[:4]))
