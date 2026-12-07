@@ -58,7 +58,13 @@ maquette ; au-delà de 2 ou 3 tentatives le modèle sur-corrige (voir lecons.md)
 Avant la première tâche, le harnais lance `VERIFY_CMD` sur l'état de départ et s'arrête
 s'il échoue déjà (sinon l'échec serait reproché au modèle). Mettre `VERIFY_BASELINE=no`
 seulement quand la vérification est rouge tant que le travail n'est pas fait (maquette).
-Lancer `harness/run.sh harness.conf` en arrière-plan. Ne pas sonder pendant l'exécution.
+Si la vérification affiche une ligne `score: <nombre>` (plus bas = mieux, c'est le cas de
+`visual-diff.py`), chaque nouvelle tentative repart de la meilleure, et une tâche échouée
+garde la meilleure dans `<tâche>.failed.diff`.
+Lancer `harness/run.sh harness.conf` en arrière-plan. Après une coupure (plantage, veille,
+arrêt), relancer la même commande : les tâches déjà validées (commit vérifié) sont
+sautées. Si une tâche a été coupée en cours, le harnais refuse de démarrer tant que ses
+modifications partielles sont là : les relire, puis les garder ou les jeter. Ne pas sonder pendant l'exécution.
 
 ## Phase 4 — Relire (le harnais ne remplace pas la relecture)
 `OUT_DIR/results.tsv` dit ce qui est vert, pas si c'est juste. Pour chaque commit :
