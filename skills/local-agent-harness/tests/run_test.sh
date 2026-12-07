@@ -81,6 +81,23 @@ sb=$(sandbox tickets retry)
 bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
 check "retry: without MAX_ATTEMPTS a single attempt fails" grep -q '^T1	FAIL	.*	1$' "$sb/out/results.tsv"
 
+# 7. red baseline: verify already fails before any task, the run stops
+sb=$(sandbox tickets pass)
+rm "$sb/app/ok.txt" && git -C "$sb/app" commit -qam "remove ok.txt"
+bash "$RUN" "$sb/harness.conf" > "$sb/stdout" 2>&1
+code=$?
+check "baseline red: exits non-zero" test "$code" -ne 0
+check "baseline red: no task ran" test ! -f "$sb/out/T1.log"
+check "baseline red: explains why" grep -q 'fails before any task' "$sb/stdout"
+check "baseline red: verify output saved" test -f "$sb/out/baseline.verify.txt"
+
+# 8. VERIFY_BASELINE=no skips it (mockup work: red until the task is done)
+sb=$(sandbox tickets pass)
+rm "$sb/app/ok.txt" && git -C "$sb/app" commit -qam "remove ok.txt"
+echo 'VERIFY_BASELINE=no' >> "$sb/harness.conf"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "baseline skipped: task ran" test -f "$sb/out/T1.log"
+
 # 6. refuses to start on a dirty app repo (would mix user changes into commits)
 sb=$(sandbox tickets pass)
 echo dirty > "$sb/app/uncommitted.txt"

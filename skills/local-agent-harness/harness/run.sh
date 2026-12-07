@@ -25,6 +25,7 @@ HANDOFF_FILE=""
 PROMPT_TEMPLATE=""
 COMMIT_PREFIX="agent"
 MAX_ATTEMPTS=1
+VERIFY_BASELINE=yes
 FEEDBACK_LINES=60
 # Export every config variable so adapters (child processes) can read AGENT_* settings.
 set -a
@@ -49,6 +50,13 @@ TIMEOUT_BIN=$(command -v timeout || command -v gtimeout || true)
 [ -n "$TIMEOUT_BIN" ] || echo "harness: no timeout/gtimeout found, tasks run without time limit" >&2
 
 mkdir -p "$OUT_DIR"
+# The starting state must pass verification, otherwise every task would be blamed for
+# a failure that was already there (e.g. a file the .gitignore keeps out of the repo).
+if [ "$VERIFY_BASELINE" != no ]; then
+  if ! (cd "$APP_DIR" && eval "$VERIFY_CMD") > "$OUT_DIR/baseline.verify.txt" 2>&1; then
+    die "VERIFY_CMD fails before any task (see $OUT_DIR/baseline.verify.txt). Fix the project first, or set VERIFY_BASELINE=no if it is expected to fail until the first task is done (e.g. mockup work)."
+  fi
+fi
 RESULTS="$OUT_DIR/results.tsv"
 printf 'task\tstatus\tminutes\tagent_exit\tnote\tattempts\n' > "$RESULTS"
 [ "$MODE" = chain ] && rm -f "$HANDOFF_FILE"

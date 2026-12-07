@@ -29,4 +29,7 @@ AGENT_ALLOWED='Read Write Edit Glob Grep Bash(npm:*) Bash(npx:*) Bash(node:*) Ba
 TIMEOUT_MIN=45
 # Retry a failed task in a fresh session with the verify output fed back (1 = no retry).
 MAX_ATTEMPTS=1
+# Run VERIFY_CMD once before the first task and stop if it already fails.
+# Set to no when verify is red until the work is done (mockup reproduction).
+VERIFY_BASELINE=yes
 COMMIT_PREFIX="agent"

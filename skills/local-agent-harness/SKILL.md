@@ -55,6 +55,9 @@ dépôt), `AGENT_MODEL`, `AGENT_ALLOWED` (commandes Bash minimales, jamais `git`
 `MAX_ATTEMPTS` (défaut 1) relance une tâche échouée dans une session neuve, sur le
 travail déjà fait, avec la fin de la sortie de vérification. Utile surtout pour une
 maquette ; au-delà de 2 ou 3 tentatives le modèle sur-corrige (voir lecons.md).
+Avant la première tâche, le harnais lance `VERIFY_CMD` sur l'état de départ et s'arrête
+s'il échoue déjà (sinon l'échec serait reproché au modèle). Mettre `VERIFY_BASELINE=no`
+seulement quand la vérification est rouge tant que le travail n'est pas fait (maquette).
 Lancer `harness/run.sh harness.conf` en arrière-plan. Ne pas sonder pendant l'exécution.
 
 ## Phase 4 — Relire (le harnais ne remplace pas la relecture)
