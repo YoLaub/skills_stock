@@ -55,3 +55,10 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   maquette elle-même. Un seuil sous 3 % n'a pas de sens.
 - Ollama expose des niveaux de réflexion pour Inkling (`ollama show`) : none, minimal,
   low, medium, high (défaut), xhigh, max. Non encore mesurés.
+- Niveaux de réflexion (API Ollama native, `think`), 3 exercices Python testés, 1 essai
+  par case, température 1.0. Temps total / tokens générés :
+  none 7 min, 2 sur 3 (rate le changement d'heure) ; low 2,2 min, 3 sur 3, environ 3 200
+  tokens ; high 14 min, 3 sur 3, environ 19 600 tokens ; xhigh 18 min, 3 sur 3.
+  `low` donne le meilleur rapport : même réussite que `high`, environ 6 fois plus rapide.
+  `none` n'est pas plus rapide : le modèle raisonne alors dans sa réponse visible.
+  Reste à savoir comment imposer `low` à travers Claude Code.
