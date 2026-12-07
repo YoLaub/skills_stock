@@ -1,0 +1,28 @@
+# harness.conf: copy next to your tasks, adjust, then run:  harness/run.sh harness.conf
+# Plain shell syntax. Every variable is exported to the adapter.
+
+# Git repo the agent modifies. Must be clean before the run (commit or stash first).
+APP_DIR="$HOME/path/to/project"
+
+# One Markdown file per task, run in name order (T1.md, T2.md... or phase1.md...).
+TASKS_DIR="$HOME/path/to/run/tasks"
+
+# Logs, prompts, verify output, failed diffs, results.tsv, handoff snapshots.
+OUT_DIR="$HOME/path/to/run/out"
+
+# tickets = independent tasks (failed task reverted, next one runs)
+# chain   = phases of one feature sharing HANDOFF_FILE (first failure stops the chain)
+MODE="tickets"
+HANDOFF_FILE="$HOME/path/to/run/HANDOFF.md"   # chain mode only, keep it outside APP_DIR
+
+# Run inside APP_DIR after each task. Non-zero exit = task failed. Be strict: tests,
+# build, and any extra check (several timezones, a render check...).
+VERIFY_CMD='npx vitest run && npm run build'
+
+# Agent adapter and its settings.
+ADAPTER="$HOME/Developer/skills_stock/skills/local-agent-harness/harness/adapters/claude-ollama.sh"
+AGENT_MODEL="inkling-2-mini-64k"
+AGENT_ALLOWED='Read Write Edit Glob Grep Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(cd:*)'
+
+TIMEOUT_MIN=45
+COMMIT_PREFIX="agent"
