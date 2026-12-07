@@ -1,0 +1,67 @@
+"""Tests for harness/checks/visual-diff.py (diff logic only, no browser needed).
+
+Run: python3 -I tests/test_visual_diff.py
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "..", "harness", "checks", "visual-diff.py")
+
+
+def make(path, color=(246, 239, 227), box=None, box_color=(180, 95, 31)):
+    img = Image.new("RGB", (400, 200), color)
+    if box:
+        ImageDraw.Draw(img).rectangle(box, fill=box_color)
+    img.save(path)
+
+
+def run(ref, render, out, threshold="5"):
+    return subprocess.run(
+        [sys.executable, "-I", SCRIPT, "--reference", ref, "--render", render,
+         "--threshold", threshold, "--out", out],
+        capture_output=True, text=True,
+    )
+
+
+class VisualDiffTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.ref = os.path.join(self.dir, "ref.png")
+        self.out = os.path.join(self.dir, "out")
+
+    def test_identical_images_pass(self):
+        make(self.ref, box=(0, 0, 99, 99))
+        render = os.path.join(self.dir, "render.png")
+        make(render, box=(0, 0, 99, 99))
+        r = run(self.ref, render, self.out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("diff: 0.0%", r.stdout)
+
+    def test_large_difference_fails_and_names_the_region(self):
+        make(self.ref)
+        render = os.path.join(self.dir, "render.png")
+        # Box in the bottom-right quarter only.
+        make(render, box=(200, 100, 399, 199))
+        r = run(self.ref, render, self.out)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("diff: 25.0%", r.stdout)
+        self.assertIn("bottom-right", r.stdout)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "compare.png")))
+
+    def test_size_mismatch_is_reported(self):
+        make(self.ref)
+        render = os.path.join(self.dir, "render.png")
+        Image.new("RGB", (400, 260), (246, 239, 227)).save(render)
+        r = run(self.ref, render, self.out)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("size differs", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
