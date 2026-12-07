@@ -62,3 +62,14 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   `low` donne le meilleur rapport : même réussite que `high`, environ 6 fois plus rapide.
   `none` n'est pas plus rapide : le modèle raisonne alors dans sa réponse visible.
   Reste à savoir comment imposer `low` à travers Claude Code.
+- Le niveau passe par Claude Code : `--effort low` est envoyé comme
+  `output_config.effort`, et Ollama le respecte (même exercice : 22 s en low, 101 s sans
+  réglage, 83 s en high). L'adaptateur envoie `low` par défaut (`AGENT_EFFORT`).
+- Ticket réel T3 (fuseau horaire, Astro) en low : 20,8 min et 20 tours, contre 31 min et
+  22 tours avant. Correction juste, 24 tests dans 3 fuseaux + build. Gain réel environ un
+  tiers, pas 6 fois : sur un vrai ticket, le temps part aussi dans les allers-retours
+  d'outils et la relecture d'un contexte qui grossit.
+- Piège : une copie neuve du dépôt (worktree, clone) ne se construisait pas, car
+  `.gitignore` contenait `data/` (prévu pour la base) qui excluait aussi
+  `src/data/business.ts`. Le harnais a compté un échec qui n'était pas celui du modèle.
+  Vérifier que VERIFY_CMD passe AVANT la première tâche, sur l'état de départ.
