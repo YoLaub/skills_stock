@@ -23,6 +23,9 @@ Fichiers :
   testé. Un autre agent = un autre script au même contrat :
   `adapter.sh <prompt-file> <workdir> <log-file>`, réglages lus dans les variables `AGENT_*`.
   Ne pas en ajouter sans l'avoir essayé sur une tâche jetable (droits d'outils compris).
+- `harness/checks/visual-diff.py` — vérification visuelle pour un travail sur maquette :
+  capture Chrome, % de pixels différents, zones les pires, `compare.png` que l'agent
+  peut ouvrir. Bruit de rendu mesuré : 1,4 %, ne pas viser un seuil sous 3 %.
 - `templates/` — `harness.conf.example`, `prompt-tickets.md`, `prompt-chain.md`.
 
 ## Phase 1 — Prérequis (vérifier, ne pas supposer)
@@ -49,6 +52,9 @@ Fichiers :
 Copier `templates/harness.conf.example` à côté des tâches, renseigner `APP_DIR`,
 `VERIFY_CMD` (stricte : tests + build + checks utiles), `MODE`, `HANDOFF_FILE` (hors du
 dépôt), `AGENT_MODEL`, `AGENT_ALLOWED` (commandes Bash minimales, jamais `git`).
+`MAX_ATTEMPTS` (défaut 1) relance une tâche échouée dans une session neuve, sur le
+travail déjà fait, avec la fin de la sortie de vérification. Utile surtout pour une
+maquette ; au-delà de 2 ou 3 tentatives le modèle sur-corrige (voir lecons.md).
 Lancer `harness/run.sh harness.conf` en arrière-plan. Ne pas sonder pendant l'exécution.
 
 ## Phase 4 — Relire (le harnais ne remplace pas la relecture)

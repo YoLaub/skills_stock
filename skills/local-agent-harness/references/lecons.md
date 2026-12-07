@@ -38,3 +38,20 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   vieux) : l'interdire dans la spec, lui demander de signaler.
 - Écrire dans un dossier hors du cwd : refusé en mode headless sans `--add-dir`
   (l'adaptateur l'ajoute pour le dossier du handoff).
+
+## Vision (2026-12)
+- Les images passent par Claude Code jusqu'à Ollama (outil Read sur un PNG) : OK.
+- Contrôle visuel de captures : 6 défauts sur 7, aucune fausse alerte, 3,4 min. Voit ce
+  qui est cassé (coupé, illisible, absent, image cassée), rate ce qui est EN TROP (deux
+  sections identiques à la suite). Compléter par des assertions DOM (nombre de sections).
+- Maquette vers code en une passe, à l'aveugle : structure et couleurs justes, 17 à 20 %
+  de pixels différents (disque mal placé, coins, décalage), une faute de texte.
+- Avec retour visuel (`checks/visual-diff.py`, MAX_ATTEMPTS=5) : 17,4 % puis 6,3 % dès la
+  2e tentative, puis 7,6 / 7,7 / 7,3 % : il ne converge plus, il sur-corrige, car il ne
+  peut pas mesurer lui-même entre deux modifications. La meilleure tentative (6,3 %) a été
+  perdue au retour arrière final. Le retour visuel ne corrige pas les fautes de texte
+  (« choisi » au lieu de « choisis » est resté) : vérifier le texte à part (grep).
+- Bruit de rendu entre navigateurs (Playwright vs Chrome headless) : 1,4 % sur la
+  maquette elle-même. Un seuil sous 3 % n'a pas de sens.
+- Ollama expose des niveaux de réflexion pour Inkling (`ollama show`) : none, minimal,
+  low, medium, high (défaut), xhigh, max. Non encore mesurés.
