@@ -46,6 +46,7 @@ Un **skill** décrit un pipeline ou un processus complexe. Un **agent** est un s
 | `init-projet` | Initialise un projet en rédigeant son CLAUDE.md par questions fermées (QCM), puis amorce le BRAIN du projet (`~/brain/<projet>/`) et le bloc de journalisation des erreurs. |
 | `compile-rules` | Compile le journal d'erreurs (`bag.ndjson`) en règles projet : regroupement par trigger, scoring, promotion/démotion, régénération du manifeste de routage. Sur demande explicite uniquement, jamais d'écriture sans validation. |
 | `send-feedback` | Envoie un retour sur ces skills en amont, sous forme d'issue GitHub sur `YoLaub/skills_stock` — reprend les mots de l'utilisateur tels quels, propose le contexte technique autour, anonymise avant publication. |
+| `local-agent-harness` | Fait travailler un modèle local (Ollama) en autonomie de façon fiable : tâches courtes en Markdown, une session neuve par tâche via un adaptateur (Claude Code headless fourni), vérification par une commande du projet, commit si vert et retour arrière sinon, relais entre phases par un `HANDOFF.md` contrôlé. Noyau shell indépendant de l'agent, testé (`tests/run_test.sh`). |
 
 ### Agents — Agence Emploi (parcours candidat)
 

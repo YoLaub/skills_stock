@@ -1,0 +1,59 @@
+---
+name: local-agent-harness
+description: >
+  Faire travailler un modèle local (Ollama, ex. Inkling 2 Mini) en autonomie sur un vrai
+  projet, de façon fiable : découper la demande en tickets ou en phases courtes, lancer
+  une session neuve par tâche via un adaptateur (Claude Code headless fourni), vérifier
+  chaque tâche par une commande du projet, commit si vert, retour arrière sinon, relais
+  entre phases par un HANDOFF.md contrôlé. Le noyau (run.sh + Markdown) est indépendant
+  de l'agent. Intentions déclenchantes : "fais bosser le modèle local", "lance Inkling sur
+  ces tickets", "harnais local", "fais tourner ça cette nuit en local". Ne pas utiliser
+  pour un travail interactif rapide : un modèle local y est trop lent.
+---
+
+# Local agent harness
+
+Ce qui rend un modèle local fiable ici, ce n'est pas le modèle, c'est le cadre : tâches
+courtes, session neuve à chaque fois, vérification par script, jamais de reprise de
+session. Données mesurées dans `references/lecons.md` (à lire avant la phase 1).
+
+Fichiers :
+- `harness/run.sh` — la boucle (modes `tickets` et `chain`). Testée : `bash tests/run_test.sh`.
+- `harness/adapters/claude-ollama.sh` — Claude Code headless sur Ollama. Seul adaptateur
+  testé. Un autre agent = un autre script au même contrat :
+  `adapter.sh <prompt-file> <workdir> <log-file>`, réglages lus dans les variables `AGENT_*`.
+  Ne pas en ajouter sans l'avoir essayé sur une tâche jetable (droits d'outils compris).
+- `templates/` — `harness.conf.example`, `prompt-tickets.md`, `prompt-chain.md`.
+
+## Phase 1 — Prérequis (vérifier, ne pas supposer)
+- `ollama ps` / `ollama list` : le modèle existe ; variante à contexte élargi créée si
+  besoin (voir lecons.md). Prévenir l'utilisateur : le modèle occupe la mémoire (pas de
+  génération d'image en parallèle sur 32 Go).
+- Le projet est un dépôt git **propre** (le harnais refuse sinon). Si ce n'est pas un
+  dépôt, demander avant de faire `git init`.
+- La version de l'environnement (Node, Python...) convient : la corriger avant, pas
+  pendant (sinon le modèle rétrograde des dépendances).
+
+## Phase 2 — Découper
+- Choisir le mode : `tickets` si les tâches sont indépendantes, `chain` si ce sont les
+  étapes d'une même fonctionnalité.
+- Une tâche = un fichier `.md` court : le problème ou l'objectif, les règles métier
+  **déjà tranchées** (demander à l'utilisateur ce qui ne l'est pas), et un **Done when**
+  que `VERIFY_CMD` peut prouver (tests nommés avec dates fixes, build, check spécifique).
+- Viser 2 à 30 min par tâche. Une tâche qui demande plus d'une dizaine de fichiers est à
+  recouper.
+- Écrire les contraintes connues dans la tâche (chemins de données, pas de rétrogradation,
+  formulaire qui marche sans JS...) : le modèle ne devine pas ce qui n'est pas écrit.
+
+## Phase 3 — Configurer et lancer
+Copier `templates/harness.conf.example` à côté des tâches, renseigner `APP_DIR`,
+`VERIFY_CMD` (stricte : tests + build + checks utiles), `MODE`, `HANDOFF_FILE` (hors du
+dépôt), `AGENT_MODEL`, `AGENT_ALLOWED` (commandes Bash minimales, jamais `git`).
+Lancer `harness/run.sh harness.conf` en arrière-plan. Ne pas sonder pendant l'exécution.
+
+## Phase 4 — Relire (le harnais ne remplace pas la relecture)
+`OUT_DIR/results.tsv` dit ce qui est vert, pas si c'est juste. Pour chaque commit :
+lire le diff, relancer soi-même la vérification, tester le comportement réel (serveur +
+curl, navigateur pour une UI). Pour un échec : lire `<tâche>.failed.diff` et le log
+avant de relancer quoi que ce soit. Rapporter : durée, statut, ce qui a été corrigé à la
+main. Ajouter toute nouvelle leçon mesurée à `references/lecons.md`.

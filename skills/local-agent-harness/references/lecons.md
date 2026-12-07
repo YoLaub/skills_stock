@@ -1,0 +1,40 @@
+# Leçons mesurées (Inkling 2 Mini 26B-A5B via Ollama, Mac M5 32 Go, décembre 2026)
+
+Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les ajouts.
+
+## Contexte et session (2026-12)
+- Claude Code envoie environ 14 500 tokens d'instructions à chaque requête, même avec
+  `--strict-mcp-config` et `--tools` restreint. Ollama met ce préfixe en cache : le coût
+  réel est le premier appel (environ 15 s de chargement + préparation), pas les suivants.
+- Le goulot est la génération (environ 22 à 27 tokens/s) plus une réflexion cachée
+  (environ 90 tokens même pour une réponse d'une ligne, non désactivable). Un harnais plus
+  léger réduit le démarrage, pas ce goulot. Ce qui accélère : moins d'allers-retours.
+- Ollama alloue 32k de contexte par défaut. Créer une variante :
+  `FROM inkling-2-mini` + `PARAMETER num_ctx 65536` (`ollama create inkling-2-mini-64k`).
+  Occupe environ 22 Go, tient sur 32 Go avec 15 % de mémoire libre.
+- Ne jamais reprendre une session (`--resume`) : l'historique a dépassé 64k (75 356
+  tokens), Ollama a répondu 500 après environ 5 min, 13 fois de suite, plus d'une heure
+  perdue. Claude Code ne connaît pas la taille de contexte d'un modèle local
+  (`unrecognized_model`) et ne compacte pas à temps. Préférer une session neuve + handoff.
+
+## Taille des tâches (2026-12)
+- Backend complet en une session : plus de 2 h, inachevé.
+- Ticket précis avec critères vérifiables : 2 à 30 min, 4 sur 4 réussis sans retouche.
+- Fonctionnalité en 3 phases avec handoff : environ 2 h, complète, handoffs exploitables.
+- Revue de code sans écriture : 14 min, 7 problèmes réels sur 9 + 2 bugs non connus.
+- Format idéal : une tâche = un ticket avec un "Done when" que le script peut vérifier.
+
+## Pièges observés (2026-12)
+- Le modèle tente des scripts python/sed pour éditer : refusés s'ils ne sont pas autorisés,
+  il perd des tours. Le prompt doit dire "edit/write tools only".
+- Il lance `tsc` de lui-même si rien ne l'interdit : tours perdus.
+- Chemins relatifs faux dans un fichier plus profond (`../` au lieu de `../../`) : le
+  build attrape l'erreur, donc VERIFY_CMD doit inclure le build.
+- Fichier de données calculé depuis `import.meta.url` : atterrit dans `dist/`, effacé à
+  chaque build. Imposer `process.cwd()` dans la spec.
+- Une phase en timeout peut écrire le handoff au mauvais endroit : le harnais vérifie que
+  HANDOFF_FILE a changé (hash avant/après), pas seulement qu'il existe.
+- Rétrograder une dépendance pour contourner un problème d'environnement (Node trop
+  vieux) : l'interdire dans la spec, lui demander de signaler.
+- Écrire dans un dossier hors du cwd : refusé en mode headless sans `--add-dir`
+  (l'adaptateur l'ajoute pour le dossier du handoff).
