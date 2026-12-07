@@ -7,6 +7,8 @@
 #                   larger num_ctx (see references/lecons.md).
 #   OLLAMA_URL      default http://localhost:11434
 #   AGENT_ALLOWED   space-separated allowedTools entries; Bash patterns restrict commands.
+#   AGENT_EFFORT    reasoning effort sent to the model: low (default), medium, high, xhigh,
+#                   max, or "default" to send none and keep the model's own default.
 #   HANDOFF_FILE    if set, its folder is added with --add-dir so the agent can write it.
 set -u
 prompt_file=$1 workdir=$2 log=$3
@@ -19,6 +21,10 @@ allowed=${AGENT_ALLOWED:-'Read Write Edit Glob Grep Bash(npm:*) Bash(npx:*) Bash
 read -r -a allowed_args <<< "$allowed"
 
 extra=()
+effort=${AGENT_EFFORT:-low}
+if [ "$effort" != default ]; then
+  extra+=(--effort "$effort")
+fi
 if [ -n "${HANDOFF_FILE:-}" ]; then
   extra+=(--add-dir "$(dirname "$HANDOFF_FILE")")
 fi
@@ -27,6 +33,8 @@ cd "$workdir" || exit 1
 # Why these flags (measured, see references/lecons.md):
 #   --strict-mcp-config  no MCP server: smaller prompt, no tool the local model misuses
 #   --tools              only the built-in tools a coding task needs
+#   --effort low         Ollama maps it to the model's thinking level; Inkling defaults to
+#                        high, which was about 6x slower for the same test results
 #   no --resume          a resumed session overflowed the local context window
 ANTHROPIC_BASE_URL="$url" ANTHROPIC_AUTH_TOKEN=ollama ANTHROPIC_API_KEY="" \
   claude -p --model "$model" \

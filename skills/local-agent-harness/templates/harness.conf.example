@@ -22,6 +22,8 @@ VERIFY_CMD='npx vitest run && npm run build'
 # Agent adapter and its settings.
 ADAPTER="$HOME/Developer/skills_stock/skills/local-agent-harness/harness/adapters/claude-ollama.sh"
 AGENT_MODEL="inkling-2-mini-64k"
+# Reasoning effort: low (measured best for small tasks), medium, high, xhigh, max, default.
+AGENT_EFFORT="low"
 AGENT_ALLOWED='Read Write Edit Glob Grep Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(cd:*)'
 
 TIMEOUT_MIN=45
