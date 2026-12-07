@@ -20,5 +20,14 @@ case "$marker" in
   FAKE:nohandoff)
     echo "$task_id" >> ok.txt
     ;;
+  FAKE:retry)
+    # Fails unless the harness fed back the previous verification output.
+    if grep -q 'PREVIOUS ATTEMPT' "$prompt_file"; then
+      rm -f bad.txt
+      echo "$task_id" >> ok.txt
+    else
+      echo broken > bad.txt
+    fi
+    ;;
 esac
 exit 0

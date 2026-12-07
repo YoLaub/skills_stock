@@ -25,4 +25,6 @@ AGENT_MODEL="inkling-2-mini-64k"
 AGENT_ALLOWED='Read Write Edit Glob Grep Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(cd:*)'
 
 TIMEOUT_MIN=45
+# Retry a failed task in a fresh session with the verify output fed back (1 = no retry).
+MAX_ATTEMPTS=1
 COMMIT_PREFIX="agent"

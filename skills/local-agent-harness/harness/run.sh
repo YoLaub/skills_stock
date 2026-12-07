@@ -8,6 +8,7 @@
 #   chain    phases of one feature sharing HANDOFF_FILE. A phase passes only if the
 #            verify command succeeds AND the handoff file was rewritten. The first
 #            failure stops the chain and leaves the working tree as is for inspection.
+# MAX_ATTEMPTS > 1 retries a failed task in a fresh session, feeding back the verify output.
 set -u
 
 die() { echo "harness: $*" >&2; exit 2; }
@@ -23,6 +24,8 @@ TIMEOUT_MIN=45
 HANDOFF_FILE=""
 PROMPT_TEMPLATE=""
 COMMIT_PREFIX="agent"
+MAX_ATTEMPTS=1
+FEEDBACK_LINES=60
 # Export every config variable so adapters (child processes) can read AGENT_* settings.
 set -a
 # shellcheck source=/dev/null
@@ -47,7 +50,7 @@ TIMEOUT_BIN=$(command -v timeout || command -v gtimeout || true)
 
 mkdir -p "$OUT_DIR"
 RESULTS="$OUT_DIR/results.tsv"
-printf 'task\tstatus\tminutes\tagent_exit\tnote\n' > "$RESULTS"
+printf 'task\tstatus\tminutes\tagent_exit\tnote\tattempts\n' > "$RESULTS"
 [ "$MODE" = chain ] && rm -f "$HANDOFF_FILE"
 export HANDOFF_FILE APP_DIR
 
@@ -65,44 +68,75 @@ render_prompt() { # render_prompt <task-file> <out-file>
     }' "$PROMPT_TEMPLATE" > "$2"
 }
 
-for task in "$TASKS_DIR"/*.md; do
-  [ -f "$task" ] || die "no .md task in $TASKS_DIR"
-  id=$(basename "$task" .md)
-  prompt="$OUT_DIR/$id.prompt.md"
-  log="$OUT_DIR/$id.log"
-  render_prompt "$task" "$prompt"
-  handoff_before=$(file_hash "$HANDOFF_FILE")
-
-  start=$(date +%s)
+# Run the agent once. Sets agent_exit.
+run_agent() { # run_agent <prompt> <log>
   if [ -n "$TIMEOUT_BIN" ]; then
-    "$TIMEOUT_BIN" "$((TIMEOUT_MIN * 60))" "$ADAPTER" "$prompt" "$APP_DIR" "$log" < /dev/null
+    "$TIMEOUT_BIN" "$((TIMEOUT_MIN * 60))" "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null
   else
-    "$ADAPTER" "$prompt" "$APP_DIR" "$log" < /dev/null
+    "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null
   fi
   agent_exit=$?
-  minutes=$(( ($(date +%s) - start) / 60 ))
-  note=""
-  [ "$agent_exit" -eq 124 ] && note="timeout"
+}
 
+# Verify the current state. Sets ok and note.
+verify() { # verify <id> <handoff-hash-before>
   ok=1
-  (cd "$APP_DIR" && eval "$VERIFY_CMD") > "$OUT_DIR/$id.verify.txt" 2>&1 || { ok=0; note="${note:+$note, }verify failed"; }
-  if [ "$MODE" = chain ] && [ "$(file_hash "$HANDOFF_FILE")" = "$handoff_before" ]; then
+  [ "$agent_exit" -eq 124 ] && note="timeout"
+  (cd "$APP_DIR" && eval "$VERIFY_CMD") > "$OUT_DIR/$1.verify.txt" 2>&1 || { ok=0; note="${note:+$note, }verify failed"; }
+  if [ "$MODE" = chain ] && [ "$(file_hash "$HANDOFF_FILE")" = "$2" ]; then
     ok=0; note="${note:+$note, }handoff not rewritten"
   fi
   if [ -z "$(git -C "$APP_DIR" status --porcelain)" ]; then
     ok=0; note="${note:+$note, }no change"
   fi
+}
+
+for task in "$TASKS_DIR"/*.md; do
+  [ -f "$task" ] || die "no .md task in $TASKS_DIR"
+  id=$(basename "$task" .md)
+  handoff_before=$(file_hash "$HANDOFF_FILE")
+  start=$(date +%s)
+
+  attempt=1
+  while :; do
+    if [ "$attempt" -eq 1 ]; then
+      prompt="$OUT_DIR/$id.prompt.md"; log="$OUT_DIR/$id.log"
+      render_prompt "$task" "$prompt"
+    else
+      # Retry in a fresh session, on top of the previous attempt's changes,
+      # with the verification output fed back.
+      prompt="$OUT_DIR/$id.attempt$attempt.prompt.md"; log="$OUT_DIR/$id.attempt$attempt.log"
+      render_prompt "$task" "$prompt"
+      {
+        echo
+        echo "PREVIOUS ATTEMPT $((attempt - 1)) FAILED VERIFICATION ($note)."
+        echo "The working tree already contains that attempt's changes: fix them, do not start over."
+        echo "Last $FEEDBACK_LINES lines of the verification output:"
+        echo '```'
+        tail -n "$FEEDBACK_LINES" "$OUT_DIR/$id.verify.txt"
+        echo '```'
+      } >> "$prompt"
+    fi
+    note=""
+    run_agent "$prompt" "$log"
+    verify "$id" "$handoff_before"
+    cp "$OUT_DIR/$id.verify.txt" "$OUT_DIR/$id.attempt$attempt.verify.txt"
+    [ $ok -eq 1 ] && break
+    [ "$attempt" -ge "$MAX_ATTEMPTS" ] && break
+    attempt=$((attempt + 1))
+  done
+  minutes=$(( ($(date +%s) - start) / 60 ))
 
   if [ $ok -eq 1 ]; then
     [ "$MODE" = chain ] && cp "$HANDOFF_FILE" "$OUT_DIR/HANDOFF-after-$id.md"
     git -C "$APP_DIR" add -A
     git -C "$APP_DIR" commit -qm "$COMMIT_PREFIX: $id (verified)"
-    printf '%s\tPASS\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" >> "$RESULTS"
+    printf '%s\tPASS\t%s\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" "$attempt" >> "$RESULTS"
   else
     git -C "$APP_DIR" add -A
     git -C "$APP_DIR" diff --cached > "$OUT_DIR/$id.failed.diff"
     git -C "$APP_DIR" reset -q
-    printf '%s\tFAIL\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" >> "$RESULTS"
+    printf '%s\tFAIL\t%s\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" "$attempt" >> "$RESULTS"
     if [ "$MODE" = chain ]; then
       echo "harness: $id failed ($note), chain stopped, working tree left for inspection" >&2
       break

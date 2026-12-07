@@ -68,7 +68,20 @@ check "chain/pass: snapshot after phase 1" grep -q 'after T1' "$sb/out/HANDOFF-a
 check "chain/pass: snapshot after phase 2" grep -q 'after T2' "$sb/out/HANDOFF-after-T2.md"
 check "chain/pass: two phase commits" test "$(commits "$sb")" = 3
 
-# 5. refuses to start on a dirty app repo (would mix user changes into commits)
+# 5. retries: a failed attempt is retried with the verify output fed back
+sb=$(sandbox tickets retry)
+echo 'MAX_ATTEMPTS=2' >> "$sb/harness.conf"
+echo "VERIFY_CMD='echo verify-said-hello; test -f ok.txt && ! test -f bad.txt'" >> "$sb/harness.conf"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "retry: passes on 2nd attempt" grep -q '^T1	PASS	.*	2$' "$sb/out/results.tsv"
+check "retry: 2nd prompt contains previous verify output" grep -q 'verify-said-hello' "$sb/out/T1.attempt2.prompt.md"
+check "retry: one commit" test "$(commits "$sb")" = 2
+
+sb=$(sandbox tickets retry)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "retry: without MAX_ATTEMPTS a single attempt fails" grep -q '^T1	FAIL	.*	1$' "$sb/out/results.tsv"
+
+# 6. refuses to start on a dirty app repo (would mix user changes into commits)
 sb=$(sandbox tickets pass)
 echo dirty > "$sb/app/uncommitted.txt"
 bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
