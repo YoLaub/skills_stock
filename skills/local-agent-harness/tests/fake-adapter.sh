@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fake agent for tests. Behaviour is chosen by a marker inside the task text
-# (the prompt file embeds the task): FAKE:pass, FAKE:fail, FAKE:nohandoff.
+# (the prompt file embeds the task): FAKE:pass, FAKE:fail, FAKE:nohandoff, FAKE:retry,
+# FAKE:scored (writes score.txt from a SCORES:a,b,c line, one value per attempt).
 # Contract (same as real adapters): fake-adapter.sh <prompt-file> <workdir> <log-file>
 set -u
 prompt_file=$1 workdir=$2 log=$3
@@ -28,6 +29,13 @@ case "$marker" in
     else
       echo broken > bad.txt
     fi
+    ;;
+  FAKE:scored)
+    # Attempt number from the retry header, 1 if absent.
+    prev=$(grep -o 'PREVIOUS ATTEMPT [0-9]*' "$prompt_file" | head -1 | grep -o '[0-9]*$')
+    attempt=$(( ${prev:-0} + 1 ))
+    echo "saw:$(cat score.txt 2>/dev/null)" >> "$log"
+    grep -o 'SCORES:[0-9,]*' "$prompt_file" | cut -d: -f2 | cut -d, -f"$attempt" > score.txt
     ;;
 esac
 exit 0

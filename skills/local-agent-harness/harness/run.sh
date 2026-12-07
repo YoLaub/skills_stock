@@ -9,6 +9,9 @@
 #            verify command succeeds AND the handoff file was rewritten. The first
 #            failure stops the chain and leaves the working tree as is for inspection.
 # MAX_ATTEMPTS > 1 retries a failed task in a fresh session, feeding back the verify output.
+# If the verify output has a line "score: <number>" (lower is better, e.g. visual-diff.py),
+# each retry starts from the best attempt so far, and a failed task keeps the best one.
+# Resume: rerunning the same config skips tasks that already have a verified commit.
 set -u
 
 die() { echo "harness: $*" >&2; exit 2; }
@@ -41,7 +44,7 @@ done
 [ -x "$ADAPTER" ] || die "adapter not executable: $ADAPTER"
 git -C "$APP_DIR" rev-parse --git-dir > /dev/null 2>&1 || die "APP_DIR is not a git repo: $APP_DIR"
 [ -z "$(git -C "$APP_DIR" status --porcelain)" ] \
-  || die "APP_DIR has uncommitted changes: commit or stash them first"
+  || die "APP_DIR has uncommitted changes (a task interrupted by a crash or a stop?). Inspect them, then commit them, or drop them with: git -C \"$APP_DIR\" reset --hard && git -C \"$APP_DIR\" clean -fd"
 
 [ -n "$PROMPT_TEMPLATE" ] || PROMPT_TEMPLATE="$HERE/../templates/prompt-$MODE.md"
 [ -f "$PROMPT_TEMPLATE" ] || die "prompt template not found: $PROMPT_TEMPLATE"
@@ -58,9 +61,32 @@ if [ "$VERIFY_BASELINE" != no ]; then
   fi
 fi
 RESULTS="$OUT_DIR/results.tsv"
-printf 'task\tstatus\tminutes\tagent_exit\tnote\tattempts\n' > "$RESULTS"
-[ "$MODE" = chain ] && rm -f "$HANDOFF_FILE"
+[ -f "$RESULTS" ] || printf 'task\tstatus\tminutes\tagent_exit\tnote\tattempts\n' > "$RESULTS"
+
+# A task is done when its verified commit exists: the git history is the source of truth.
+is_done() { git -C "$APP_DIR" log --format=%s | grep -Fxq "$COMMIT_PREFIX: $1 (verified)"; }
+any_done=0
+for task in "$TASKS_DIR"/*.md; do
+  [ -f "$task" ] && is_done "$(basename "$task" .md)" && any_done=1
+done
+# A fresh chain starts without a handoff; a resumed one keeps the last phase's handoff.
+[ "$MODE" = chain ] && [ $any_done -eq 0 ] && rm -f "$HANDOFF_FILE"
 export HANDOFF_FILE APP_DIR
+
+# Save the current changes of the task as a diff, and restore them later.
+snapshot() { # snapshot <diff-file>
+  git -C "$APP_DIR" add -A
+  git -C "$APP_DIR" diff --cached --binary > "$1"
+  git -C "$APP_DIR" reset -q
+}
+restore() { # restore <diff-file>
+  git -C "$APP_DIR" reset -q --hard
+  git -C "$APP_DIR" clean -qfd
+  [ -s "$1" ] && git -C "$APP_DIR" apply --binary "$1"
+}
+# Last "score: <number>" line of a verify output, empty if none.
+score_of() { grep -E '^score: [0-9]+(\.[0-9]+)?$' "$1" | tail -1 | cut -d' ' -f2; }
+lower() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
 
 file_hash() { [ -f "$1" ] && cksum < "$1" || echo none; }
 
@@ -102,26 +128,37 @@ verify() { # verify <id> <handoff-hash-before>
 for task in "$TASKS_DIR"/*.md; do
   [ -f "$task" ] || die "no .md task in $TASKS_DIR"
   id=$(basename "$task" .md)
+  if is_done "$id"; then
+    printf '%s\tSKIP\t0\t-\talready verified in an earlier run\t0\n' "$id" >> "$RESULTS"
+    continue
+  fi
   handoff_before=$(file_hash "$HANDOFF_FILE")
   start=$(date +%s)
 
-  attempt=1
+  attempt=1 best_attempt=0 best_score="" note=""
   while :; do
     if [ "$attempt" -eq 1 ]; then
       prompt="$OUT_DIR/$id.prompt.md"; log="$OUT_DIR/$id.log"
       render_prompt "$task" "$prompt"
     else
-      # Retry in a fresh session, on top of the previous attempt's changes,
-      # with the verification output fed back.
+      # Retry in a fresh session, on top of the previous (or best) attempt's changes,
+      # with its verification output fed back.
+      prev=$((attempt - 1)) from=$((attempt - 1))
+      [ "$best_attempt" -gt 0 ] && from=$best_attempt
       prompt="$OUT_DIR/$id.attempt$attempt.prompt.md"; log="$OUT_DIR/$id.attempt$attempt.log"
       render_prompt "$task" "$prompt"
       {
         echo
-        echo "PREVIOUS ATTEMPT $((attempt - 1)) FAILED VERIFICATION ($note)."
-        echo "The working tree already contains that attempt's changes: fix them, do not start over."
-        echo "Last $FEEDBACK_LINES lines of the verification output:"
+        echo "PREVIOUS ATTEMPT $prev FAILED VERIFICATION ($note)."
+        if [ "$from" -ne "$prev" ]; then
+          echo "It scored worse than attempt $from, so the working tree was reset to attempt $from"
+          echo "(best so far, score $best_score). Improve on it, do not start over."
+        else
+          echo "The working tree already contains that attempt's changes: fix them, do not start over."
+        fi
+        echo "Last $FEEDBACK_LINES lines of the verification output of attempt $from:"
         echo '```'
-        tail -n "$FEEDBACK_LINES" "$OUT_DIR/$id.verify.txt"
+        tail -n "$FEEDBACK_LINES" "$OUT_DIR/$id.attempt$from.verify.txt"
         echo '```'
       } >> "$prompt"
     fi
@@ -130,9 +167,21 @@ for task in "$TASKS_DIR"/*.md; do
     verify "$id" "$handoff_before"
     cp "$OUT_DIR/$id.verify.txt" "$OUT_DIR/$id.attempt$attempt.verify.txt"
     [ $ok -eq 1 ] && break
+    score=$(score_of "$OUT_DIR/$id.verify.txt")
+    if [ -n "$score" ]; then
+      snapshot "$OUT_DIR/$id.attempt$attempt.diff"
+      if [ -z "$best_score" ] || lower "$score" "$best_score"; then
+        best_score=$score best_attempt=$attempt
+      fi
+    fi
     [ "$attempt" -ge "$MAX_ATTEMPTS" ] && break
+    [ "$best_attempt" -gt 0 ] && [ "$best_attempt" -ne "$attempt" ] && restore "$OUT_DIR/$id.attempt$best_attempt.diff"
     attempt=$((attempt + 1))
   done
+  if [ $ok -ne 1 ] && [ "$best_attempt" -gt 0 ]; then
+    [ "$best_attempt" -ne "$attempt" ] && restore "$OUT_DIR/$id.attempt$best_attempt.diff"
+    note="$note, best attempt $best_attempt (score $best_score)"
+  fi
   minutes=$(( ($(date +%s) - start) / 60 ))
 
   if [ $ok -eq 1 ]; then

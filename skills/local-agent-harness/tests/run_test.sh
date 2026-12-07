@@ -98,6 +98,41 @@ echo 'VERIFY_BASELINE=no' >> "$sb/harness.conf"
 bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
 check "baseline skipped: task ran" test -f "$sb/out/T1.log"
 
+# 9. best attempt: retries start from the best scored attempt, a failure keeps the best
+sb=$(sandbox tickets scored)
+echo 'SCORES:5,3,8,9' >> "$sb/tasks/T1.md"
+echo 'MAX_ATTEMPTS=4' >> "$sb/harness.conf"
+echo "VERIFY_CMD='s=\$(cat score.txt 2>/dev/null || echo 99); echo score: \$s; test \$s -le 1'" >> "$sb/harness.conf"
+echo 'VERIFY_BASELINE=no' >> "$sb/harness.conf"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "best: task fails after 4 attempts" grep -q '^T1	FAIL	.*	4$' "$sb/out/results.tsv"
+check "best: note names the best attempt" grep -q 'best attempt 2 (score 3)' "$sb/out/results.tsv"
+check "best: attempt 3 started from attempt 2" grep -q 'saw:3' "$sb/out/T1.attempt3.log"
+check "best: attempt 4 started from attempt 2, not 3" grep -q 'saw:3' "$sb/out/T1.attempt4.log"
+check "best: failed.diff holds the best attempt" grep -q '^+3$' "$sb/out/T1.failed.diff"
+
+# 10. resume: a rerun skips tasks already verified and committed
+sb=$(sandbox tickets pass pass)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+rm "$sb/out/T1.log"
+printf 'TASK-ID:T3\nDo something. FAKE:pass\n' > "$sb/tasks/T3.md"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "resume: T1 not run again" test ! -f "$sb/out/T1.log"
+check "resume: T3 committed" test "$(commits "$sb")" = 4
+check "resume: earlier results kept" grep -q '^T2	PASS' "$sb/out/results.tsv"
+check "resume: skipped task listed" grep -q '^T1	SKIP' "$sb/out/results.tsv"
+
+sb=$(sandbox chain pass pass)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+printf 'TASK-ID:T3\nDo something. FAKE:nohandoff\n' > "$sb/tasks/T3.md"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "resume chain: handoff of phase 2 kept" grep -q 'after T2' "$sb/HANDOFF.md"
+
+sb=$(sandbox tickets pass)
+echo half-done > "$sb/app/partial.txt"
+bash "$RUN" "$sb/harness.conf" > "$sb/stdout" 2>&1
+check "resume: dirty tree message mentions an interrupted task" grep -q 'interrupted' "$sb/stdout"
+
 # 6. refuses to start on a dirty app repo (would mix user changes into commits)
 sb=$(sandbox tickets pass)
 echo dirty > "$sb/app/uncommitted.txt"
