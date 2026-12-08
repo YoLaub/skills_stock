@@ -154,6 +154,16 @@ verify() { # verify <id> <handoff-hash-before>
   ok=1
   [ "$agent_exit" -eq 124 ] && note="timeout"
   (cd "$APP_DIR" && eval "$VERIFY_CMD") > "$OUT_DIR/$1.verify.txt" 2>&1 || { ok=0; note="${note:+$note, }verify failed"; }
+  # Ticket-specific checks: each "Check: <command>" line of the task file must pass too,
+  # so a deliverable the shared VERIFY_CMD cannot see (a report, a doc) is enforced.
+  local cmd check_failed=0
+  while IFS= read -r cmd; do
+    if ! (cd "$APP_DIR" && eval "$cmd") < /dev/null >> "$OUT_DIR/$1.verify.txt" 2>&1; then
+      echo "CHECK FAILED: $cmd" >> "$OUT_DIR/$1.verify.txt"
+      check_failed=1
+    fi
+  done < <(sed -n 's/^Check: //p' "$task")
+  [ $check_failed -eq 1 ] && { ok=0; note="${note:+$note, }check failed"; }
   if [ "$MODE" = chain ] && [ "$(file_hash "$HANDOFF_FILE")" = "$2" ]; then
     ok=0; note="${note:+$note, }handoff not rewritten"
   fi

@@ -47,6 +47,15 @@ Fichiers :
   recouper.
 - Écrire les contraintes connues dans la tâche (chemins de données, pas de rétrogradation,
   formulaire qui marche sans JS...) : le modèle ne devine pas ce qui n'est pas écrit.
+- Ce que seule cette tâche doit produire (un rapport, une section de README) se vérifie
+  par une ligne `Check: <commande>` dans la tâche, lancée dans `APP_DIR` après
+  `VERIFY_CMD`. Une commande en échec fait échouer la tâche (note `check failed`) et
+  sa sortie est renvoyée à la tentative suivante. Sans elle, une session coupée par la
+  limite de temps mais au code vert passe pour un succès, livrable manquant compris.
+  Exemple : `Check: test -s REVIEW-5.md && grep -q "Fin estimée" README.md`.
+- Essayer chaque nouveau contrôle (ligne de smoke test, `Check:`) sur une solution
+  correcte faite à la main avant le run : un contrôle impossible à satisfaire pousse le
+  modèle à le contourner plutôt qu'à faire juste (voir lecons.md, troisième run).
 
 ### Préparer un long run (plus de 10 tâches, une nuit)
 Mesuré : 23 tickets sur 23 du premier coup en 4 h quand tout ceci était prêt avant

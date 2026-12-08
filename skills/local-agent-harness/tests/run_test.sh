@@ -161,6 +161,25 @@ check "stop: harness exits within 3 s" test $(( $(date +%s) - t0 )) -le 3
 check "stop: state is interrupted" grep -q '"status": "interrupted"' "$sb/out/state.json"
 check "stop: agent process killed" bash -c "! kill -0 $(cat "$sb/out/T1.log.pid" 2>/dev/null || echo 999999) 2>/dev/null"
 
+# 13. "Check:" lines in a ticket: extra commands that must pass for that ticket only
+sb=$(sandbox tickets pass pass)
+printf 'Check: test -f report.md\n' >> "$sb/tasks/T1.md"
+printf 'Check: grep -q T2 ok.txt\n' >> "$sb/tasks/T2.md"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "ticket check: failing check fails the task" grep -q '^T1	FAIL	.*check failed' "$sb/out/results.tsv"
+check "ticket check: failing command named in verify output" grep -q 'CHECK FAILED: test -f report.md' "$sb/out/T1.verify.txt"
+check "ticket check: passing check lets the task pass" grep -q '^T2	PASS' "$sb/out/results.tsv"
+check "ticket check: only T2 committed" test "$(commits "$sb")" = 2
+
+sb=$(sandbox tickets retry)
+printf 'Check: test -f ok.txt\n' >> "$sb/tasks/T1.md"
+echo 'MAX_ATTEMPTS=2' >> "$sb/harness.conf"
+git -C "$sb/app" rm -q ok.txt && git -C "$sb/app" commit -qm "no ok.txt"
+echo "VERIFY_CMD='! test -f bad.txt'" >> "$sb/harness.conf"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "ticket check: failure fed back to the retry" grep -q 'CHECK FAILED: test -f ok.txt' "$sb/out/T1.attempt2.prompt.md"
+check "ticket check: retry passes once the check holds" grep -q '^T1	PASS' "$sb/out/results.tsv"
+
 # 6. refuses to start on a dirty app repo (would mix user changes into commits)
 sb=$(sandbox tickets pass)
 echo dirty > "$sb/app/uncommitted.txt"
