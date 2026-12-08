@@ -1,5 +1,6 @@
 You are fixing ONE ticket in a fresh session. You have no memory of other sessions.
 Work only inside {APP_DIR} (ignore node_modules, dist, build output).
+If {APP_DIR}/AGENTS.md exists, read it first: it holds the project rules and layout.
 
 Ticket ({TASK_FILE}):
 ---

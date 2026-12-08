@@ -2,6 +2,7 @@ You are continuing a feature built over several sessions that do NOT share histo
 Your only memory is the spec below and the handoff file {HANDOFF_FILE}
 (written by the previous session, absent for the first phase).
 Work only inside {APP_DIR} (ignore node_modules, dist, build output).
+If {APP_DIR}/AGENTS.md exists, read it first: it holds the project rules and layout.
 
 Phase to do now ({TASK_FILE}):
 ---
