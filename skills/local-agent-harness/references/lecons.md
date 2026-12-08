@@ -89,3 +89,19 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   routes publiques (erreur 500). Le smoke test ne vérifie que les routes listées. Écrire
   dans AGENTS.md où vont les tests, et faire échouer la vérification sur un fichier de
   test hors de `src/lib` (ou un dossier dédié).
+
+## Deuxième run long : modifier du code existant (2026-12-08)
+- Même tableau de bord, 13 tickets qui modifient surtout des modules et pages déjà là
+  (suivi en direct d'un run : state.json, pid vivant ou non, avancement, dernières actions,
+  rafraîchissement auto). 13 sur 13 du premier coup, 2 h 48, 6 à 20 min par ticket.
+  121 tests, 30 routes vérifiées, aucun fichier protégé touché.
+- Modifier coûte plus que créer : les tickets de pages existantes ont pris 12 à 20 min,
+  contre 6 à 10 pour les modules neufs. Le modèle relit plus avant d'agir.
+- Les relectures restent utiles : la première a resserré une validation et retiré des
+  duplications, la finale a supprimé une règle de nommage de fichiers recopiée. Les deux
+  ont écrit ce qu'elles laissaient de côté et pourquoi, sans dériver hors périmètre.
+- Préparer un run figé au milieu d'une tâche (fixture tirée de vrais fichiers) a suffi
+  pour que le modèle teste l'état « en cours » sans processus réel. Pour vérifier à la
+  main, pointer le pid de la fixture vers un processus vivant (un `sleep`).
+- Le garde-fou contre les tests dans `src/pages` (ajouté après le run 1) n'a pas eu à
+  servir : la règle dans AGENTS.md a suffi, le nouveau test d'endpoint est dans `tests/`.
