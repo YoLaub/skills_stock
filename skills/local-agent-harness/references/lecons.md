@@ -73,3 +73,19 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   `.gitignore` contenait `data/` (prévu pour la base) qui excluait aussi
   `src/data/business.ts`. Le harnais a compté un échec qui n'était pas celui du modèle.
   Vérifier que VERIFY_CMD passe AVANT la première tâche, sur l'état de départ.
+
+## Run long (2026-12-08)
+- Tableau de bord Astro, 23 tickets en mode tickets, effort low, MAX_ATTEMPTS=2 : 23 sur
+  23 du premier coup, 3 h 55 (00 h 35 - 04 h 30), 3 à 33 min par ticket, aucune coupure.
+  Résultat : 81 tests, 19 routes vérifiées de bout en bout, fonctionne sur données réelles.
+- Ce qui a rendu ça possible, préparé avant le run : base qui passe déjà la vérification,
+  données de test réelles allégées, smoke test qui lance le vrai serveur (Ollama joignable
+  et non), fichier AGENTS.md lu à chaque session, tickets avec valeurs attendues exactes,
+  garde-fou dans VERIFY_CMD (échec si fixtures, smoke ou package.json modifiés).
+- Deux tickets de relecture insérés (après la logique, à la fin) : la relecture finale a
+  trouvé et corrigé 2 duplications et un endpoint qui pouvait planter. La dérive existe
+  mais reste rattrapable si on prévoit ces tickets.
+- Défaut que rien n'a vu : 3 fichiers de test rangés dans `src/pages/` sont devenus des
+  routes publiques (erreur 500). Le smoke test ne vérifie que les routes listées. Écrire
+  dans AGENTS.md où vont les tests, et faire échouer la vérification sur un fichier de
+  test hors de `src/lib` (ou un dossier dédié).
