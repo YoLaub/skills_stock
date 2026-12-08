@@ -128,3 +128,32 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   `Check:` (REVIEW-5.md avec une section set:html, paragraphe « Fin estimée » du
   README) : PASS du premier coup en 12 min, 3 tests de sécurité ajoutés. Les contrôles
   n'ont pas eu à échouer ; ils avaient été essayés à la main dans les deux sens avant.
+
+## Cinquième run : refonte d'après une maquette (2026-12-08)
+- 17 tickets (6 de logique, la coque, 8 pages, 2 relectures), 16 PASS, environ 6 h 20
+  de travail cumulé. Run tué une fois par le système (mémoire basse : le modèle verrouille
+  ~23 Go sur 32), repris sans perte grâce au saut des tickets déjà vérifiés.
+- **La comparaison au pixel tient.** Les 4 écrans stables sont à 0 – 0,7 % de la
+  maquette (seuil 3 %), le premier coup pour chaque page. Ce qui a marché : un jeu de
+  données qui reproduit celui de la maquette, une métrique qui ne compte que les pixels
+  de contenu, et, sur les écrans vivants, des contrôles de structure (`--fetch` + grep de
+  `class="..."`) validés avant le run dans les deux sens (présent dans la maquette,
+  absent de l'app d'avant).
+- **Ce que les contrôles ne voient pas, il faut le regarder.** Trois écarts ont passé
+  tous les contrôles et ne se sont vus qu'à l'écran : l'accueil ne se rafraîchissait pas
+  pendant un run, la page tâche listait toutes les actions au lieu des 5 dernières, le
+  détail d'erreur Ollama répétait le titre. Prévoir une passe à l'œil de chaque état,
+  maquette à côté.
+- **Un ticket de relecture dérive vers la correction.** Le ticket 16 demandait un
+  rapport ; le modèle a renommé des classes dans 5 fichiers, cassé `/runs`, atteint la
+  limite deux fois et n'a jamais écrit le rapport. Il avait pourtant vu le vrai problème
+  (une fonction de badge copiée dans 3 pages). Un ticket de relecture doit interdire de
+  toucher `src/` (contrôle : `git diff --quiet HEAD -- src`) et ne produire que le
+  rapport ; les corrections font l'objet de tickets séparés.
+- **Un outil de contrôle qui laisse un processus derrière lui fausse les essais
+  suivants.** Le script visuel quittait sans arrêter son serveur quand Chrome échouait ;
+  le serveur fantôme répondait ensuite à la place du nouveau, avec des données effacées
+  (500). La 2e tentative du ticket 16 a échoué à cause de lui. Un script de contrôle doit
+  tuer ce qu'il lance sur toute sortie, et refuser de démarrer si son port est pris.
+- Limite de temps atteinte deux fois sur des pages riches (run en direct : 45 min,
+  PASS quand même ; tâche : 41 min). Pour une page qui combine plusieurs états, 60 min.
