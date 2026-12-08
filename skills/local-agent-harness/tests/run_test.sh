@@ -133,6 +133,34 @@ echo half-done > "$sb/app/partial.txt"
 bash "$RUN" "$sb/harness.conf" > "$sb/stdout" 2>&1
 check "resume: dirty tree message mentions an interrupted task" grep -q 'interrupted' "$sb/stdout"
 
+# 11. state.json: what a dashboard needs to follow a run live
+sb=$(sandbox tickets pass state)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+st="$sb/out/state.json"
+check "state: file written" test -f "$st"
+check "state: done at the end" grep -q '"status": "done"' "$st"
+check "state: lists all tasks in order" grep -q '"tasks": \["T1", "T2"\]' "$st"
+check "state: no current task at the end" grep -q '"current": null' "$st"
+live="$sb/out/T2.log.state"
+check "state: running while a task runs" grep -q '"status": "running"' "$live"
+check "state: current task and attempt while running" grep -q '"current": {"task": "T2", "attempt": 1' "$live"
+check "state: harness pid recorded" grep -q '"pid": [0-9]' "$live"
+
+sb=$(sandbox chain pass nohandoff)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "state: stopped when a chain stops" grep -q '"status": "stopped"' "$sb/out/state.json"
+
+# 12. stopping the harness stops the agent at once and leaves state "interrupted"
+sb=$(sandbox tickets sleep)
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1 &
+hp=$!
+for _ in $(seq 1 100); do [ -s "$sb/out/T1.log.pid" ] && break; perl -e 'select(undef,undef,undef,0.05)'; done
+t0=$(date +%s)
+kill -TERM "$hp"; wait "$hp"
+check "stop: harness exits within 3 s" test $(( $(date +%s) - t0 )) -le 3
+check "stop: state is interrupted" grep -q '"status": "interrupted"' "$sb/out/state.json"
+check "stop: agent process killed" bash -c "! kill -0 $(cat "$sb/out/T1.log.pid" 2>/dev/null || echo 999999) 2>/dev/null"
+
 # 6. refuses to start on a dirty app repo (would mix user changes into commits)
 sb=$(sandbox tickets pass)
 echo dirty > "$sb/app/uncommitted.txt"

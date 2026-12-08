@@ -30,6 +30,16 @@ case "$marker" in
       echo broken > bad.txt
     fi
     ;;
+  FAKE:state)
+    # Snapshot the harness state file as seen while the task runs.
+    cp "$OUT_DIR/state.json" "$log.state"
+    echo "$task_id" >> ok.txt
+    ;;
+  FAKE:sleep)
+    # A long agent session, to test stopping the harness while it runs.
+    echo "$$" > "$log.pid"
+    sleep 30
+    ;;
   FAKE:scored)
     # Attempt number from the retry header, 1 if absent.
     prev=$(grep -o 'PREVIOUS ATTEMPT [0-9]*' "$prompt_file" | head -1 | grep -o '[0-9]*$')

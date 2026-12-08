@@ -12,6 +12,8 @@
 # If the verify output has a line "score: <number>" (lower is better, e.g. visual-diff.py),
 # each retry starts from the best attempt so far, and a failed task keeps the best one.
 # Resume: rerunning the same config skips tasks that already have a verified commit.
+# OUT_DIR/state.json tells an outside viewer what is going on: status (running, done,
+# stopped, interrupted), harness pid, task list, current task and attempt.
 set -u
 
 die() { echo "harness: $*" >&2; exit 2; }
@@ -88,6 +90,29 @@ restore() { # restore <diff-file>
 score_of() { grep -E '^score: [0-9]+(\.[0-9]+)?$' "$1" | tail -1 | cut -d' ' -f2; }
 lower() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
 
+# State file for outside viewers (dashboards). Written atomically.
+json_str() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+RUN_STARTED=$(now_iso)
+TASK_LIST=""
+for task in "$TASKS_DIR"/*.md; do
+  [ -f "$task" ] && TASK_LIST="${TASK_LIST:+$TASK_LIST, }$(json_str "$(basename "$task" .md)")"
+done
+write_state() { # write_state <status> [<task> <attempt> <task-started>]
+  local current=null
+  [ $# -ge 4 ] && current="{\"task\": $(json_str "$2"), \"attempt\": $3, \"startedAt\": \"$4\"}"
+  printf '{"status": "%s", "pid": %s, "startedAt": "%s", "updatedAt": "%s", "tasks": [%s], "current": %s}\n' \
+    "$1" "$$" "$RUN_STARTED" "$(now_iso)" "$TASK_LIST" "$current" > "$OUT_DIR/state.json.tmp"
+  mv "$OUT_DIR/state.json.tmp" "$OUT_DIR/state.json"
+}
+on_stop() {
+  [ -n "$AGENT_PID" ] && kill_tree "$AGENT_PID"
+  write_state interrupted
+  echo "harness: stopped, the current task's changes are left in the working tree" >&2
+  exit 130
+}
+trap on_stop INT TERM
+
 file_hash() { [ -f "$1" ] && cksum < "$1" || echo none; }
 
 # Render the prompt: replace placeholders with the task text and paths.
@@ -102,14 +127,26 @@ render_prompt() { # render_prompt <task-file> <out-file>
     }' "$PROMPT_TEMPLATE" > "$2"
 }
 
-# Run the agent once. Sets agent_exit.
+# Run the agent once. Sets agent_exit. The agent runs in the background so that a stop
+# signal reaches the harness at once (bash defers traps until a foreground child exits).
+AGENT_PID=""
 run_agent() { # run_agent <prompt> <log>
   if [ -n "$TIMEOUT_BIN" ]; then
-    "$TIMEOUT_BIN" "$((TIMEOUT_MIN * 60))" "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null
+    "$TIMEOUT_BIN" "$((TIMEOUT_MIN * 60))" "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null &
   else
-    "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null
+    "$ADAPTER" "$1" "$APP_DIR" "$2" < /dev/null &
   fi
+  AGENT_PID=$!
+  wait "$AGENT_PID"
   agent_exit=$?
+  AGENT_PID=""
+}
+
+# Kill a process and all its descendants (timeout -> adapter -> agent CLI).
+kill_tree() { # kill_tree <pid>
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+  kill -TERM "$1" 2>/dev/null
 }
 
 # Verify the current state. Sets ok and note.
@@ -125,6 +162,8 @@ verify() { # verify <id> <handoff-hash-before>
   fi
 }
 
+write_state running
+stopped=0
 for task in "$TASKS_DIR"/*.md; do
   [ -f "$task" ] || die "no .md task in $TASKS_DIR"
   id=$(basename "$task" .md)
@@ -134,6 +173,7 @@ for task in "$TASKS_DIR"/*.md; do
   fi
   handoff_before=$(file_hash "$HANDOFF_FILE")
   start=$(date +%s)
+  task_started=$(now_iso)
 
   attempt=1 best_attempt=0 best_score="" note=""
   while :; do
@@ -163,6 +203,7 @@ for task in "$TASKS_DIR"/*.md; do
       } >> "$prompt"
     fi
     note=""
+    write_state running "$id" "$attempt" "$task_started"
     run_agent "$prompt" "$log"
     verify "$id" "$handoff_before"
     cp "$OUT_DIR/$id.verify.txt" "$OUT_DIR/$id.attempt$attempt.verify.txt"
@@ -196,6 +237,7 @@ for task in "$TASKS_DIR"/*.md; do
     printf '%s\tFAIL\t%s\t%s\t%s\t%s\n' "$id" "$minutes" "$agent_exit" "$note" "$attempt" >> "$RESULTS"
     if [ "$MODE" = chain ]; then
       echo "harness: $id failed ($note), chain stopped, working tree left for inspection" >&2
+      stopped=1
       break
     fi
     git -C "$APP_DIR" reset -q --hard
@@ -203,4 +245,5 @@ for task in "$TASKS_DIR"/*.md; do
   fi
 done
 
+[ $stopped -eq 1 ] && write_state stopped || write_state done
 column -t -s "$(printf '\t')" "$RESULTS" 2>/dev/null || cat "$RESULTS"
