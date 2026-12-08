@@ -48,6 +48,22 @@ Fichiers :
 - Écrire les contraintes connues dans la tâche (chemins de données, pas de rétrogradation,
   formulaire qui marche sans JS...) : le modèle ne devine pas ce qui n'est pas écrit.
 
+### Préparer un long run (plus de 10 tâches, une nuit)
+Mesuré : 23 tickets sur 23 du premier coup en 4 h quand tout ceci était prêt avant
+(voir lecons.md, « Run long ») :
+- Une base qui passe déjà `VERIFY_CMD` (le harnais le contrôle).
+- Des données de test réelles et allégées dans le dépôt, avec un README qui les décrit.
+- Un smoke test qui lance le vrai serveur construit et interroge une liste de routes
+  (cas nominal et cas dégradé) ; chaque ticket qui ajoute une route y ajoute sa ligne.
+- Un `AGENTS.md` à la racine du projet : règles, emplacement de chaque chose, où vont
+  les tests. Le prompt fourni le fait lire à chaque session.
+- Des valeurs attendues exactes dans les tickets (calculées avant, sur les données).
+- Un garde-fou dans `VERIFY_CMD` : échec si les fichiers de contrôle (données de test,
+  smoke test, dépendances) ont été modifiés (`git diff --quiet HEAD -- <fichiers>`).
+- Des tickets de relecture insérés (après le socle, à la fin) : ils rattrapent la dérive.
+- Les pièges du framework écrits dans AGENTS.md et vérifiés par script (ex. Astro : tout
+  fichier de `src/pages/` devient une route, un test rangé là est servi publiquement).
+
 ## Phase 3 — Configurer et lancer
 Copier `templates/harness.conf.example` à côté des tâches, renseigner `APP_DIR`,
 `VERIFY_CMD` (stricte : tests + build + checks utiles), `MODE`, `HANDOFF_FILE` (hors du
