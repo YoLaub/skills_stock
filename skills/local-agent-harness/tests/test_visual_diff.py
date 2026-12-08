@@ -21,10 +21,10 @@ def make(path, color=(246, 239, 227), box=None, box_color=(180, 95, 31)):
     img.save(path)
 
 
-def run(ref, render, out, threshold="5"):
+def run(ref, render, out, threshold="5", *extra):
     return subprocess.run(
         [sys.executable, "-I", SCRIPT, "--reference", ref, "--render", render,
-         "--threshold", threshold, "--out", out],
+         "--threshold", threshold, "--out", out, *extra],
         capture_output=True, text=True,
     )
 
@@ -55,6 +55,38 @@ class VisualDiffTest(unittest.TestCase):
         # Machine-readable line for the harness (best attempt = lowest score).
         self.assertIn("\nscore: 25.0\n", "\n" + r.stdout)
         self.assertTrue(os.path.exists(os.path.join(self.out, "compare.png")))
+
+    def test_content_metric_sees_a_small_moved_block(self):
+        # A 10x10 block that moved: 0.25% of all pixels, but 100% of the content.
+        make(self.ref, box=(10, 10, 19, 19))
+        render = os.path.join(self.dir, "render.png")
+        make(render, box=(300, 150, 309, 159))
+        r = run(self.ref, render, self.out, "5", "--metric", "content")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("content diff: 100.0%", r.stdout)
+        self.assertIn("\nscore: 100.0\n", "\n" + r.stdout)
+
+    def test_content_metric_ignores_the_background_shade(self):
+        # Same block, page background a bit different: content identical.
+        make(self.ref, color=(245, 246, 248), box=(10, 10, 59, 59))
+        render = os.path.join(self.dir, "render.png")
+        make(render, color=(250, 250, 250), box=(10, 10, 59, 59))
+        r = run(self.ref, render, self.out, "5", "--metric", "content", "--tolerance", "4")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("content diff: 0.0%", r.stdout)
+
+    def test_content_metric_half_matching(self):
+        # Reference: two blocks. Render: only the first one -> half the content differs.
+        img = Image.new("RGB", (400, 200), (255, 255, 255))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, 49, 49), fill=(0, 0, 0))
+        d.rectangle((100, 0, 149, 49), fill=(0, 0, 0))
+        img.save(self.ref)
+        render = os.path.join(self.dir, "render.png")
+        make(render, color=(255, 255, 255), box=(0, 0, 49, 49), box_color=(0, 0, 0))
+        r = run(self.ref, render, self.out, "60", "--metric", "content")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("content diff: 50.0%", r.stdout)
 
     def test_size_mismatch_is_reported(self):
         make(self.ref)
