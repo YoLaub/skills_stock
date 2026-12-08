@@ -124,3 +124,7 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   (ex. `test -f REVIEW-5.md`), sinon un arrêt sur limite de temps passe pour un succès.
 - Relecture finale trop large pour un seul ticket : 8 fichiers à relire plus le README.
   La couper en deux (code, puis docs) ou lui donner plus de temps.
+- Suite (run 4, même jour) : le ticket de notes de relecture, seul, avec deux lignes
+  `Check:` (REVIEW-5.md avec une section set:html, paragraphe « Fin estimée » du
+  README) : PASS du premier coup en 12 min, 3 tests de sécurité ajoutés. Les contrôles
+  n'ont pas eu à échouer ; ils avaient été essayés à la main dans les deux sens avant.
