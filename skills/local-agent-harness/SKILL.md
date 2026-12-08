@@ -25,7 +25,11 @@ Fichiers :
   Ne pas en ajouter sans l'avoir essayé sur une tâche jetable (droits d'outils compris).
 - `harness/checks/visual-diff.py` — vérification visuelle pour un travail sur maquette :
   capture Chrome, % de pixels différents, zones les pires, `compare.png` que l'agent
-  peut ouvrir. Bruit de rendu mesuré : 1,4 %, ne pas viser un seuil sous 3 %.
+  peut ouvrir. Bruit de rendu mesuré : 1,4 %, ne pas viser un seuil sous 3 %. Sur une
+  interface claire, utiliser `--metric content --tolerance 16`.
+- `references/maquette.md` — méthode pour porter une maquette dans un produit existant
+  (inventaire, ordre des tickets, jeu de données de la maquette, contrôles au pixel et
+  de structure, relecture). À lire avant de découper un tel travail.
 - `templates/` — `harness.conf.example`, `prompt-tickets.md`, `prompt-chain.md`.
 
 ## Phase 1 — Prérequis (vérifier, ne pas supposer)
@@ -56,6 +60,11 @@ Fichiers :
 - Essayer chaque nouveau contrôle (ligne de smoke test, `Check:`) sur une solution
   correcte faite à la main avant le run : un contrôle impossible à satisfaire pousse le
   modèle à le contourner plutôt qu'à faire juste (voir lecons.md, troisième run).
+
+### Travail d'après une maquette
+Suivre `references/maquette.md` : inventaire depuis la maquette, logique avant mise en
+page, jeu de données qui reproduit celui de la maquette, contrôles essayés dans les deux
+sens, relecture qui n'écrit que son rapport, puis passe à l'œil sur chaque état.
 
 ### Préparer un long run (plus de 10 tâches, une nuit)
 Mesuré : 23 tickets sur 23 du premier coup en 4 h quand tout ceci était prêt avant
