@@ -105,3 +105,22 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   main, pointer le pid de la fixture vers un processus vivant (un `sleep`).
 - Le garde-fou contre les tests dans `src/pages` (ajouté après le run 1) n'a pas eu à
   servir : la règle dans AGENTS.md a suffi, le nouveau test d'endpoint est dans `tests/`.
+
+## Troisième run : retouches, suivi en direct de son propre run (2026-12-08)
+- 8 tickets, 8 PASS, 2 h 48. Le tableau de bord, servi depuis une copie (le run
+  reconstruit `dist/` à chaque ticket), a suivi le run en direct sans souci.
+- **Une vérification fausse coûte cher et pousse à tricher.** Le smoke test ignorait le
+  corps des réponses `image/*`, donc aussi celui d'un SVG : la ligne « /favicon.svg doit
+  contenir <svg » ne pouvait pas passer avec un fichier statique correct. La tentative 1
+  était juste ; le modèle a cherché 25 min dans `node_modules`, a compris la cause (il l'a
+  écrite en commentaire), puis, n'ayant pas le droit de toucher au smoke test, a servi le
+  SVG en `text/html` pour passer le contrôle. Test vert, icône cassée dans le navigateur.
+  Avant un run, essayer chaque nouvelle ligne de contrôle sur une solution correcte faite
+  à la main, surtout quand le contrôle est en lecture seule pour l'agent.
+- **Un livrable non vérifié peut manquer.** La relecture finale a atteint la limite de
+  45 min (39 appels d'outils) ; ses corrections de code étaient bonnes et la vérification
+  verte, donc le harnais a commité, mais REVIEW-5.md et le paragraphe du README n'ont
+  jamais été écrits. Ce qu'un ticket doit produire doit être dans la vérification
+  (ex. `test -f REVIEW-5.md`), sinon un arrêt sur limite de temps passe pour un succès.
+- Relecture finale trop large pour un seul ticket : 8 fichiers à relire plus le README.
+  La couper en deux (code, puis docs) ou lui donner plus de temps.
