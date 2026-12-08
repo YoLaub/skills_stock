@@ -120,7 +120,11 @@ bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
 check "resume: T1 not run again" test ! -f "$sb/out/T1.log"
 check "resume: T3 committed" test "$(commits "$sb")" = 4
 check "resume: earlier results kept" grep -q '^T2	PASS' "$sb/out/results.tsv"
-check "resume: skipped task listed" grep -q '^T1	SKIP' "$sb/out/results.tsv"
+check "resume: T1 listed once in the same results" test "$(grep -c '^T1	' "$sb/out/results.tsv")" = 1
+check "resume: T1 keeps its PASS line" grep -q '^T1	PASS' "$sb/out/results.tsv"
+sed -i.bak "s#^OUT_DIR=.*#OUT_DIR=$sb/out2#" "$sb/harness.conf"
+bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1
+check "resume: a new results folder lists the skipped task" grep -q '^T1	SKIP' "$sb/out2/results.tsv"
 
 sb=$(sandbox chain pass pass)
 bash "$RUN" "$sb/harness.conf" > /dev/null 2>&1

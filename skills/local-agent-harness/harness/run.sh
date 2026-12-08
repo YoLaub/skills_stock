@@ -178,7 +178,10 @@ for task in "$TASKS_DIR"/*.md; do
   [ -f "$task" ] || die "no .md task in $TASKS_DIR"
   id=$(basename "$task" .md)
   if is_done "$id"; then
-    printf '%s\tSKIP\t0\t-\talready verified in an earlier run\t0\n' "$id" >> "$RESULTS"
+    # Same results file (a resume): the task already has its line, do not add a second.
+    if ! cut -f1 "$RESULTS" | grep -qxF "$id"; then
+      printf '%s\tSKIP\t0\t-\talready verified in an earlier run\t0\n' "$id" >> "$RESULTS"
+    fi
     continue
   fi
   handoff_before=$(file_hash "$HANDOFF_FILE")
