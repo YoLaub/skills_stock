@@ -45,6 +45,9 @@ cloud pour écrire le code :
 maquette s'en écartent de 0 à 0,7 % des pixels. Présentation complète, démarrage rapide
 et leçons : [`skills/local-agent-harness`](skills/local-agent-harness/README.md).
 
+En cours de projet : `/nuit` le soir pour confier le travail, `/bilan-nuit` le matin
+pour le relire.
+
 ---
 
 ## Catalogue
@@ -75,6 +78,8 @@ et leçons : [`skills/local-agent-harness`](skills/local-agent-harness/README.md
 | `compile-rules` | Compile le journal d'erreurs (`bag.ndjson`) en règles projet : regroupement par trigger, scoring, promotion/démotion, régénération du manifeste de routage. Sur demande explicite uniquement, jamais d'écriture sans validation. |
 | `send-feedback` | Envoie un retour sur ces skills en amont, sous forme d'issue GitHub sur `YoLaub/skills_stock` — reprend les mots de l'utilisateur tels quels, propose le contexte technique autour, anonymise avant publication. |
 | `local-agent-harness` | Fait travailler un modèle local (Ollama) en autonomie de façon fiable : tâches courtes en Markdown, une session neuve par tâche via un adaptateur (Claude Code headless fourni), vérification par une commande du projet, commit si vert et retour arrière sinon, relais entre phases par un `HANDOFF.md` contrôlé. Noyau shell indépendant de l'agent, testé (`tests/run_test.sh`). |
+| `nuit` | Commande `/nuit [objectif]` : confie le travail du projet en cours au modèle local pour la nuit (tickets vérifiables, contrôles essayés, plan montré, run lancé détaché). Les tokens ne servent qu'à préparer ; la nuit, le modèle local travaille. S'appuie sur `local-agent-harness`. |
+| `bilan-nuit` | Commande `/bilan-nuit` : le lendemain, relit le run de la nuit (vérification relancée, commits et rapport de relecture lus, passe à l'œil) et fait un bilan court avec la suite à donner. |
 
 ### Agents — Agence Emploi (parcours candidat)
 
