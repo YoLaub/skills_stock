@@ -8,6 +8,7 @@ Un **skill** décrit un pipeline ou un processus complexe. Un **agent** est un s
 
 ## Table des matières
 
+- [Nouveau : local-agent-harness](#nouveau--local-agent-harness)
 - [Catalogue](#catalogue)
 - [Notation (skill-bench)](#notation-skill-bench)
 - [Concepts](#concepts)
@@ -16,6 +17,33 @@ Un **skill** décrit un pipeline ou un processus complexe. Un **agent** est un s
 - [Intégration dans un projet](#intégration-dans-un-projet)
 - [Personnalisation](#personnalisation)
 - [Créer ses propres skills et agents](#créer-ses-propres-skills-et-agents)
+
+---
+
+## Nouveau : local-agent-harness
+
+Faire travailler un **modèle local** en autonomie, pendant des heures, sur du vrai code, et
+de façon fiable. Le modèle ne se tient pas seul : c'est le cadre qui le tient. Une tâche
+courte par session neuve, un script qui vérifie (tests, build, contrôles), commit si
+c'est vert, retour arrière sinon, reprise après une coupure.
+
+Mesuré sur un vrai projet (un dashboard Astro + TypeScript, créé de zéro puis refait
+d'après une maquette), avec Inkling 2 Mini via Ollama sur un Mac de 32 Go, sans modèle
+cloud pour écrire le code :
+
+| Run | Travail | Tâches validées | Durée |
+|---|---|---|---|
+| 1 | Dashboard de zéro | 23 / 23 | 3 h 55 |
+| 2 | Modifications du code existant | 13 / 13 | 2 h 48 |
+| 3 | Retouches, suivi en direct de son propre run | 8 / 8 | 2 h 48 |
+| 4 | Notes de relecture | 1 / 1 | 12 min |
+| 5 | Refonte d'après une maquette (8 pages) | 16 / 17 | ~6 h 20 |
+| 6 | Widget de barre de menus d'après une maquette | 7 / 7 | ~3 h 15 |
+| 7 | Thème sombre | 4 / 4 | 25 min |
+
+77 tâches sur 78 validées, presque toutes du premier coup ; les pages faites d'après la
+maquette s'en écartent de 0 à 0,7 % des pixels. Présentation complète, démarrage rapide
+et leçons : [`skills/local-agent-harness`](skills/local-agent-harness/README.md).
 
 ---
 
