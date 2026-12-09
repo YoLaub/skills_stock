@@ -157,3 +157,20 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   tuer ce qu'il lance sur toute sortie, et refuser de démarrer si son port est pris.
 - Limite de temps atteinte deux fois sur des pages riches (run en direct : 45 min,
   PASS quand même ; tâche : 41 min). Pour une page qui combine plusieurs états, 60 min.
+
+## Sixième run : widget d'après une maquette (2026-12-09)
+- 7 tickets (3 de logique, 2 vues, 1 relecture, 1 doc), 7 PASS du premier coup, environ
+  3 h 15. Lancé détaché de la session (`nohup … & disown`) : plus tué par le système.
+- **Les tickets préparés comme au run 5 suffisent.** Maquette d'un état par fichier,
+  données de la maquette en fixtures, 6 écrans au pixel à 0,0 %, contrôles de texte
+  exacts là où le pixel est aveugle (un chiffre faux ne coûte que 0,7 %).
+- **Le ticket de relecture « rapport seul » marche.** Avec le contrôle
+  `git diff --quiet HEAD -- src tests scripts`, le modèle a écrit un rapport utile sans
+  rien toucher. Il a trouvé deux vrais défauts : un nom de tâche inséré sans
+  échappement dans du `set:html`, et un chemin construit à la main au lieu de la
+  fonction qui le vérifie.
+- **Le modèle ne s'arrête pas quand le travail est vert.** Les deux tickets de vue ont
+  consommé les 60 min, puis PASS à la vérification. Il retouche jusqu'à la limite au
+  lieu de conclure. Pistes : lui dire de lancer la vérification lui-même et de s'arrêter
+  dès qu'elle passe ; une limite plus serrée par ticket de vue (le travail utile tenait
+  sans doute en moins).
