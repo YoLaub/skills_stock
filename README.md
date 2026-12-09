@@ -454,3 +454,9 @@ description: >
 ---
 
 *Issues et PR bienvenues.*
+
+---
+
+## Licence
+
+MIT, pour tout le dépôt : voir [`LICENSE`](LICENSE).

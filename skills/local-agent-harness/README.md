@@ -126,4 +126,4 @@ log of each session. `OUT_DIR/state.json` tells a live viewer what is running.
 
 ## License
 
-MIT, for this folder (see [`LICENSE`](LICENSE)).
+MIT, like the whole skills_stock repository (see [`LICENSE`](../../LICENSE)).
