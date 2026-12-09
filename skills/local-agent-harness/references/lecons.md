@@ -174,3 +174,18 @@ Append-only. Chaque leçon vient d'une mesure, pas d'une supposition. Dater les 
   lieu de conclure. Pistes : lui dire de lancer la vérification lui-même et de s'arrêter
   dès qu'elle passe ; une limite plus serrée par ticket de vue (le travail utile tenait
   sans doute en moins).
+
+## Septième run : thème sombre (2026-12-09)
+- 4 tickets, 4 PASS du premier coup, 25 min au total (5, 9, 7, 4 min).
+- **« Lance tes contrôles et arrête-toi dès qu'ils passent » marche.** Ajouté au prompt
+  après le run 6, où deux tickets avaient retouché jusqu'à la limite de 60 min. Ici,
+  aucun ticket n'a dépassé 9 min.
+- **Un contrôle extérieur au dépôt pour la logique que le modèle teste lui-même.** Le
+  script du thème est vérifié par `check-theme.mjs`, rangé dans le dossier du run (hors
+  de portée du modèle), avec un faux navigateur ; essayé avant le run contre deux
+  versions cassées (clair et sombre inversés, pas de suivi en direct).
+- **Une variante de la maquette vaut une maquette.** Aucun écran n'était dessiné en
+  sombre ; la référence sombre est le fichier de maquette avec `data-theme="dark"`,
+  rendu par Chrome `--force-dark-mode` côté app. 20 écrans à 0 – 0,7 %.
+- Piège de préparation : `rsync --exclude dist` exclut aussi les `dist/` de
+  `node_modules` (Astro ne démarre plus, sans message). Ancrer : `--exclude /dist`.

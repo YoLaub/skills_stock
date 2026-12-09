@@ -407,3 +407,26 @@ stack du projet en cours — inutile de charger le reste en contexte.
   de constructeur, `enum` non-const, namespaces. Champs déclarés puis assignés ; unions.
 - Windows : un outil installé via winget (ex. Go) peut manquer au PATH de la session
   PowerShell de l'agent → préfixer `$env:Path += ";<dossier bin>"`.
+
+## MySQL / mysql2 (2026-12, projet form-solution)
+- mysql2 ≥ 3.2x + MySQL 8.4 (`caching_sha2_password`) : sur connexion non chiffrée, le
+  pilote refuse de récupérer la clé RSA du serveur (« needs the server's RSA public key »).
+  `allowPublicKeyRetrieval: true` seulement pour un serveur de test local ; en production,
+  TLS ou réseau privé — ne jamais recopier l'option de test dans la config de l'app.
+- Drizzle `datetime(..., { mode: "date" })` stocke l'heure UTC : le vérifier par un test qui
+  lit la valeur brute (`DATE_FORMAT`) plutôt que par un aller-retour Date → Date, qui
+  masquerait un décalage symétrique.
+
+## Hono 4 (2026-12, projet form-solution)
+- `csrf()` sans option compare l'en-tête Origin à l'URL de la requête : derrière un reverse
+  proxy (Coolify, Traefik) cette URL est interne et tout POST de formulaire part en 403.
+  Passer `origin` explicitement depuis l'URL publique configurée (`PUBLIC_BASE_URL`).
+- Plusieurs fichiers de test d'intégration qui créent la MÊME base de test tournent en
+  parallèle sous Vitest (« database exists ») : une base au nom aléatoire par fichier,
+  supprimée en fin de fichier.
+
+## pnpm (2026-12, projet form-solution)
+- Ne jamais nommer un script `package.json` comme une commande intégrée de pnpm (`token`,
+  `publish`, `pack`, `link`…) : `pnpm token` lance la commande pnpm, pas le script, et
+  `--silent` masque l'erreur. Préfixer (`mcp-token`).
+- Sous zsh, `pnpm add 'pkg@workspace:*'` : guillemets obligatoires, sinon `*` est un glob.
